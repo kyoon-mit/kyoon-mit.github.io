@@ -7,8 +7,8 @@
 
 /* --- Tokens --------------------------------------------------------------- */
 :root {
-  --font-display: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-text: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-text: "Inter", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* white ground, navy ink (CERN slide palette) */
@@ -172,7 +172,7 @@ button.site-nav__icon { background: none; border: 0; padding: 0; margin: 0; font
   .site-nav__menu:hover > .site-nav__icon { color: var(--accent); }
 }
 @media (prefers-reduced-motion: reduce) { .site-nav__dropdown { transition: none; } }
-@media (max-width: 359.98px) { .site-nav { gap: 1rem; } }
+@media (max-width: 359.98px) { .site-nav { gap: .8rem; } }
 @media (max-width: 319.98px) { .site-nav { gap: .65rem; } }
 
 /* --- Hero ----------------------------------------------------------------- */

@@ -22,7 +22,8 @@ session; this file tells any of them how to add to the site.
 ## Look
 
 White background, dark navy ink and accent (the owner's CERN slide palette),
-IBM Plex Sans throughout, light mode only. Colors are the tokens at the top of
+Inter throughout (IBM Plex Mono for code; owner's choice, 2026-11-28), light
+mode only. Colors are the tokens at the top of
 `docs/assets/css/main.css`; use them, never new literal colors. No warm/orange
 palettes, no serif display faces, no decorative italics.
 
