@@ -9,7 +9,7 @@
 #   period — shown on past-project cards
 
 current:
-  - title: Binary Neutron Stars with State Space Models
+  - title: Binary Neutron Stars Timeseries Problem
     blurb: Sequence models for gravitational-wave parameter estimation
     detail: >-
       Small state space models that estimate binary neutron star parameters

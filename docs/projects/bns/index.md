@@ -1,6 +1,6 @@
 ---
 layout: project
-title: Binary Neutron Stars with State Space Models
+title: Binary Neutron Stars Timeseries Problem
 permalink: /projects/bns/
 eyebrow: Current project
 summary: >-
