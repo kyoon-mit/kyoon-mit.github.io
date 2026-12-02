@@ -3932,3 +3932,176 @@
     "We define the minimal match MM to be the match between the signal and
     the nearest templates in this worst possible case"; the paper's fiducial
     value is 0.97 (Section III).
+
+# --- Added 2026-11-30: background pages on neutron-star masses and sky localization ---
+
+- id: tov-mass
+  term: maximum neutron-star mass
+  also: [TOV mass, TOV maximum mass, M_TOV, maximum mass (TOV), maximum (TOV)]
+  group: Gravitational waves
+  short: >-
+    The heaviest a non-rotating neutron star can be before it collapses to a
+    black hole. It depends on the unknown behaviour of matter at nuclear
+    density; current estimates are near 2.2 to 2.3 M☉.
+  source: >-
+    Named after the Tolman-Oppenheimer-Volkoff equations; estimate from Fan
+    et al., Phys. Rev. D 109, 043052 (2024),
+    [arXiv:2309.12644](https://arxiv.org/abs/2309.12644).
+
+- id: pulsar
+  term: pulsar
+  also: [pulsars, millisecond pulsar, millisecond pulsars, pulsar timing]
+  group: Gravitational waves
+  short: >-
+    A rotating neutron star whose radio beam sweeps past Earth once per turn,
+    giving very regular pulses. Timing the pulses measures the orbit of a
+    pulsar in a binary, and so the masses. Millisecond pulsars spin hundreds
+    of times a second.
+  source: >-
+    Özel and Freire, Annu. Rev. Astron. Astrophys. 54, 401 (2016),
+    [arXiv:1603.02698](https://arxiv.org/abs/1603.02698).
+
+- id: recycled-neutron-star
+  term: recycled neutron star
+  also: [recycled neutron stars, recycled pulsar, recycled NS, non-recycled neutron star, non-recycled neutron stars]
+  group: Gravitational waves
+  short: >-
+    A neutron star that was spun up by taking matter from its companion. In a
+    double neutron star the first-born star is usually the recycled one; the
+    second-born is non-recycled.
+  source: >-
+    Tauris et al., Astrophys. J. 846, 170 (2017),
+    [arXiv:1706.09438](https://arxiv.org/abs/1706.09438).
+
+- id: double-neutron-star
+  term: double neutron star
+  also: [double neutron stars, Galactic double neutron stars, DNS]
+  group: Gravitational waves
+  short: >-
+    A binary of two neutron stars found in our Galaxy, usually through radio
+    pulses from one of them. Most will take far longer than the age of the
+    Universe to merge.
+  source: >-
+    Farrow, Zhu and Thrane, Astrophys. J. 876, 18 (2019),
+    [arXiv:1902.03300](https://arxiv.org/abs/1902.03300).
+
+- id: shapiro-delay
+  term: Shapiro delay
+  group: Gravitational waves
+  short: >-
+    The extra travel time of light passing near a mass. In a binary pulsar the
+    delay as the pulses pass the companion gives the companion's mass and the
+    orbit's tilt, and with them the pulsar's mass.
+  source: >-
+    Demorest et al., Nature 467, 1081 (2010),
+    [arXiv:1010.5788](https://arxiv.org/abs/1010.5788).
+
+- id: kilonova
+  term: kilonova
+  group: Gravitational waves
+  short: >-
+    The optical and infrared glow from radioactive matter thrown out when
+    neutron stars merge. Seen after GW170817.
+  source: >-
+    Margalit and Metzger, Astrophys. J. Lett. 850, L19 (2017),
+    [arXiv:1710.05938](https://arxiv.org/abs/1710.05938).
+
+- id: ringdown
+  term: ringdown
+  group: Gravitational waves
+  short: >-
+    The last part of a merger signal: the newly formed remnant settles down,
+    emitting damped oscillations at a few characteristic frequencies.
+  source: >-
+    Sathyaprakash and Schutz, Living Rev. Relativ. 12, 2 (2009),
+    [arXiv:0903.0338](https://arxiv.org/abs/0903.0338).
+
+- id: seobnrv4
+  term: SEOBNRv4
+  also: [SEOBNRv4_ROM, SEOBNRv4 ROM]
+  case: true
+  group: Gravitational waves
+  short: >-
+    A waveform model for compact binaries covering inspiral, merger and
+    ringdown, from the effective-one-body approach calibrated to numerical
+    relativity; the ROM version is a fast reduced-order copy of it.
+  source: >-
+    Bohé et al., Phys. Rev. D 95, 044028 (2017),
+    [arXiv:1611.03703](https://arxiv.org/abs/1611.03703).
+
+- id: merger-rate
+  term: merger rate
+  also: [merger rates, BNS rate, binary neutron star rate]
+  group: Gravitational waves
+  short: >-
+    How many mergers of a kind happen per unit volume of space per year,
+    quoted per Gpc³ per year.
+  source: >-
+    Abbott et al., Phys. Rev. X 13, 011048 (2023),
+    [arXiv:2111.03634](https://arxiv.org/abs/2111.03634).
+
+- id: virgo
+  term: Virgo
+  also: [V1, Advanced Virgo]
+  case: true
+  group: Detectors and data
+  short: >-
+    The 3 km gravitational-wave detector near Pisa, Italy; V1 is its data
+    label. With the two LIGO detectors it forms a three-site network.
+  source: >-
+    Abbott et al., Phys. Rev. Lett. 119, 161101 (2017),
+    [arXiv:1710.05832](https://arxiv.org/abs/1710.05832).
+
+- id: kagra
+  term: KAGRA
+  case: true
+  group: Detectors and data
+  short: >-
+    The underground gravitational-wave detector in Kamioka, Japan.
+  source: >-
+    Abbott et al., Living Rev. Relativ. 23, 3 (2020),
+    [arXiv:1304.0670](https://arxiv.org/abs/1304.0670).
+
+- id: effective-bandwidth
+  term: effective bandwidth
+  group: Detectors and data
+  short: >-
+    The spread of a signal's frequencies about their mean, weighted by where
+    its SNR builds up. A wider spread lets a detector time the signal more
+    precisely.
+  source: >-
+    Fairhurst, New J. Phys. 11, 123006 (2009),
+    [arXiv:0908.2356](https://arxiv.org/abs/0908.2356), section 3.2.
+
+- id: triangulation
+  term: triangulation
+  also: [timing triangulation]
+  group: Detectors and data
+  short: >-
+    Locating a source from the differences in the times a signal reaches
+    several detectors.
+  source: >-
+    Fairhurst, New J. Phys. 11, 123006 (2009),
+    [arXiv:0908.2356](https://arxiv.org/abs/0908.2356).
+
+- id: bayestar
+  term: BAYESTAR
+  case: true
+  group: Searching for signals
+  short: >-
+    The rapid sky-localization code used for LIGO-Virgo-KAGRA alerts. It uses
+    the search's output rather than a full analysis, so it runs in seconds.
+  source: >-
+    Singer and Price, Phys. Rev. D 93, 024013 (2016),
+    [arXiv:1508.03634](https://arxiv.org/abs/1508.03634).
+
+- id: sampling-rate
+  term: sampling rate
+  also: [sampling rates, sample rate]
+  group: Signal processing
+  short: >-
+    How many samples per second the data have. It sets the highest frequency
+    the data can represent, the Nyquist frequency, at half the rate.
+  source: >-
+    Oppenheim and Schafer, *Discrete-Time Signal Processing*, chapter on
+    sampling.

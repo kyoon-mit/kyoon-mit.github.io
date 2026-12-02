@@ -4850,3 +4850,80 @@ the real part is $\cos\phi$ times $\langle h, h\rangle$.
 with a Hann taper, in white noise ($S = 1$), shifted by 0°, 30°, 60°, 90°, 120° and 180°, gives products of
 +1.000000, +0.866025, +0.500000, +0.000000, −0.500000 and −1.000000 times
 $\langle h, h\rangle$, equal to $\cos\phi$ to six places.
+
+## BNS signal length for every pair of masses {#bg-inspiral-length}
+
+**Claims** ([inspiral length]({{ '/projects/bns/background/inspiral-length/' | relative_url }})
+page): the signal-length tables, one per pair of masses; the agreement
+between methods; the last-stable-orbit frequency used to mark rows.
+
+**Computation.** For each pair $(m_1, m_2)$ with $m_1 \ge m_2$ from
+{1.0, 1.25, 1.33, 1.4, 1.5, 1.75, 2.0, 2.25, 2.5} M☉, no spin, and each
+$f_\mathrm{low}$ in {10, 15, 20, 30, 40, 100, 200, 500, 1024, 2048, 4096,
+8192} Hz, five numbers:
+
+- `lalapps_chirplen --m1 m1 --m2 m2 --flow f --machine`, the length column;
+- PyCBC `tau0_from_mass1_mass2(m1, m2, f)`;
+- LALSimulation `SimInspiralChirpTimeBound(f, m1, m2, 0, 0)`;
+- LALSimulation `SimIMRSEOBNRv4ROMTimeOfFrequency(f, m1, m2, 0, 0)`;
+- IMRPhenomPv2 from `SimInspiralChooseFDWaveform` (frequency step 1/8192 Hz,
+  from 9 Hz): the stationary-phase time $t(f) = -\frac{1}{2\pi}\frac{d\Phi}{df}$
+  from the unwrapped phase, and the length $t_\mathrm{end} - t(f_\mathrm{low})$,
+  with $t_\mathrm{end} = \max_f t(f)$. Above the frequency of that maximum
+  the entry is n/a.
+
+The last stable orbit of a test mass around a mass $M$ is at gravitational-wave
+frequency $f = c^3/(6^{3/2}\pi G M)$ (Sathyaprakash and Schutz 2009, Living
+Rev. Relativ. 12, 2, [arXiv:0903.0338](https://arxiv.org/abs/0903.0338)),
+which is 4397 Hz for $M = 1$ M☉; rows with $f_\mathrm{low}$ above
+$4397\ \mathrm{Hz}/(M/\mathrm{M_\odot})$ are marked.
+
+**Checks.** PyCBC's τ<sub>0</sub> equals the leading-order formula of the
+[time-in-band section](#proj-time-in-band) to machine precision for
+(1.4, 1.4, 20 Hz), (1.0, 1.0, 10 Hz) and (2.5, 2.5, 40 Hz). For every pair
+and every $f_\mathrm{low}$ up to 100 Hz, relative to SEOBNRv4: IMRPhenomPv2
+is between 0.05% shorter and 0.86% longer, chirplen between 0.03% shorter
+and 1.74% longer, τ<sub>0</sub> between 2.05% shorter and 0.88% longer, and
+the bound between 0.68% and 17.6% longer (the largest gaps for chirplen
+and the bound are for 2.5 + 2.5 M☉ at 100 Hz, close to the end of that pair's inspiral). The 1.4 + 1.4 M☉ value from 20 Hz, 160.7 s
+(SEOBNRv4), is 1.8% above the leading-order 157.9 s, the size expected
+from post-Newtonian corrections. A first IMRPhenomPv2 run with a frequency
+step of 1/2048 Hz gave wrong lengths for the lightest pairs, whose signals
+from 9 Hz are longer than 2048 s; the step was refined to 1/8192 Hz.
+
+## Sky area from timing, and the sampling rate {#bg-sky-sampling}
+
+**Claims** ([sky localization]({{ '/projects/bns/background/sky-localization/' | relative_url }})
+page): Table 2, and the whole-sample timing floor.
+
+**Timing.** Each detector's timing error is
+$\sigma_t = 1/(2\pi\rho\,\sigma_f)$ with
+$\sigma_f^2 = \overline{f^2} - \bar f^{\,2}$, the averages weighted by
+$|\tilde h(f)|^2/S_n(f)$ (Fairhurst 2009, New J. Phys. 11, 123006,
+[arXiv:0908.2356](https://arxiv.org/abs/0908.2356), section 3.2). Sampling
+at $f_s$ cuts the weights off at $f_s/2$. We use the 1.4 + 1.4 M☉
+IMRPhenomPv2 amplitude from 10 Hz and the LALSimulation design noise curves
+`SimNoisePSDaLIGOZeroDetHighPower` (H1, L1) and `SimNoisePSDAdvVirgo` (V1).
+
+**Area.** A plane wave from direction $\hat n$ reaches detector $i$, at
+position $\vec r_i$, at $t_i = t_0 - \hat n\cdot\vec r_i/c$. With unknowns
+$t_0$ and two angles, and independent Gaussian errors $\sigma_{t,i}$, the
+Fisher matrix is $F = J^\mathsf{T} W J$, $J_{i} = (1, -\hat e_\theta\cdot\vec r_i/c, -\hat e_\phi\cdot\vec r_i/c)$,
+$W = \mathrm{diag}(\sigma_{t,i}^{-2})$. The angular block $C$ of $F^{-1}$
+gives a Gaussian whose 90% region has area $2\pi\ln 10\,\sqrt{\det C}$. We
+evaluate it on a 90 × 180 grid of directions with the detector positions in
+LALSuite and report the minimum and the median. The SNRs are held fixed:
+GW170817's 18.8 (H1), 26.4 (L1) and 2.0 (V1) (Abbott et al. 2017, Phys. Rev.
+Lett. 119, 161101, [arXiv:1710.05832](https://arxiv.org/abs/1710.05832)), or
+18.5 in each. This ignores the antenna patterns, the mirror patch and any
+amplitude or phase information.
+
+**Whole samples.** If the true arrival time is uniform within a sample of
+length $\Delta t = 1/f_s$ and is rounded to a sample, the error is uniform on
+$[-\Delta t/2, \Delta t/2]$, whose standard deviation is $\Delta t/\sqrt{12}$:
+0.141 ms at 2048 Hz and 0.0705 ms at 4096 Hz.
+
+**Checks.** With no cut-off, $\sigma_f$ for H1 is 126.4 Hz, close to the
+120 Hz Fairhurst gives for Advanced LIGO. Table 2's numbers come from one
+script run; the median at GW170817's SNRs falls from 23.01 to 18.32 deg²
+between 2048 and 16384 Hz, 20.4%. $1/(2048\sqrt{12})$ s = 0.1410 ms.
