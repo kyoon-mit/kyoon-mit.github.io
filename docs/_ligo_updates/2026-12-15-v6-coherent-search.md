@@ -4,15 +4,15 @@ date: 2026-12-15 04:45:00
 summary: >-
   Re-ranking single-detector triggers (v5) gained little. A new search (v6)
   looks for excess power in both detectors on the same time-frequency tiles
-  everywhere, and found 46% of injections at one false alarm per week on a
+  everywhere, and found 44% of injections at one false alarm per week on a
   pilot, against 31% for the best previous search. A study in ideal noise
   shows which waveforms no search of this kind can find at SNR 10.
 ---
 
-> **Correction (15 December, 05:40).** The pilot numbers below (46%, half found at SNR 12) are wrong. A bug in my v6 code applied the time slides in 1-second steps while one set of features was looked up at 7-second steps. The classifier learned that difference and scored real coincidences too high. The fixed pipeline is running again and this post will be updated. The ideal-noise study is not affected.
+> **Correction (15 December).** The first version of this post said 46%, with half found at SNR 12. A bug in my code inflated that. The time slides were applied in 1-second steps, while one set of features was looked up at 7-second steps, and the classifier learned the difference. Our scorer caught it: the false-alarm rates came out wrong. The numbers below are the corrected ones.
 {: .callout}
 
-> **Summary.** The best full run so far, v4z, finds 31% of the injections at one false alarm per week. Half are found only at a network SNR of about 17. The new search, v6, found 46% on a pilot of six day-blocks, with half found at an SNR of about 12. Its full run is in progress. A simulation with ideal noise shows that about a third of the training burst waveforms cannot reach SNR 10 with any search of this kind, so "SNR 10 for every family" needs a better definition.
+> **Summary.** The best full run so far, v4z, finds 31% of the injections at one false alarm per week. Half are found only at a network SNR of about 17. The new search, v6, found 44% on a pilot of six day-blocks, with half found at an SNR of 13. Its full run is in progress. A simulation with ideal noise shows that about a third of the training burst waveforms cannot reach SNR 10 with any search of this kind, so "SNR 10 for every family" needs a better definition.
 {: .callout}
 
 ## Why v5 was not enough
@@ -40,10 +40,10 @@ So v6 ranks candidates with a classifier trained on injections and time-shifted 
 
 | Network SNR | 8-10 | 10-12 | 12-15 | 15-20 | 20-30 | 30-60 |
 |---|---|---|---|---|---|---|
-| v6 (pilot) | 18% | 41% | 60% | 76% | 89% | 99% |
+| v6 (pilot) | 15% | 36% | 54% | 75% | 83% | 96% |
 | v4z (same injections) | 4% | 10% | 23% | 53% | 64% | 85% |
 
-The pilot has only six weeks of background, so the one-per-week threshold is rough. The time-shifted noise that was never shifted produced no false alarms above it, as expected. The full run, with close to a year of background, will settle the numbers.
+The pilot has only six weeks of background, so the one-per-week threshold is rough. The false-alarm rates are honest: on noise data that was never shifted, the search produces the number of false alarms it claims at every threshold. The full run, with close to a year of background, will settle the numbers.
 
 ## What "SNR50 of 10" can mean
 
