@@ -9,6 +9,9 @@ summary: >-
   shows which waveforms no search of this kind can find at SNR 10.
 ---
 
+> **Correction (15 December, 05:40).** The pilot numbers below (46%, half found at SNR 12) are wrong. A bug in my v6 code applied the time slides in 1-second steps while one set of features was looked up at 7-second steps. The classifier learned that difference and scored real coincidences too high. The fixed pipeline is running again and this post will be updated. The ideal-noise study is not affected.
+{: .callout}
+
 > **Summary.** The best full run so far, v4z, finds 31% of the injections at one false alarm per week. Half are found only at a network SNR of about 17. The new search, v6, found 46% on a pilot of six day-blocks, with half found at an SNR of about 12. Its full run is in progress. A simulation with ideal noise shows that about a third of the training burst waveforms cannot reach SNR 10 with any search of this kind, so "SNR 10 for every family" needs a better definition.
 {: .callout}
 
