@@ -1,6 +1,6 @@
 ---
 title: "Lining up with HEP-Ex-Bench"
-date: 2026-12-14 21:30:00
+date: 2026-12-14 19:30:00
 summary: >-
   We adopted the scoring and evaluation conventions of HEP-Ex-Bench where they
   fit a search: a score relative to a reference, uncertainty bands, graded
