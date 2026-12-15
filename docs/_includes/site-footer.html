@@ -1,34 +1,12 @@
 <footer class="site-footer">
   <div class="wrap site-footer__inner">
-    <div class="site-footer__block">
-      <p class="site-footer__name">{{ site.title }}</p>
-      <p class="site-footer__muted">{{ site.affiliation }}</p>
-    </div>
-
-    <nav class="site-footer__block" aria-label="Elsewhere">
-      <p class="site-footer__label">Elsewhere</p>
-      <ul class="site-footer__list">
-        <li><a href="{{ site.links.scholar }}" rel="noopener" target="_blank">Google Scholar</a></li>
-        <li><a href="{{ site.links.github }}" rel="noopener" target="_blank">GitHub</a></li>
-        <li><a href="{{ site.links.cv | relative_url }}">Curriculum vitae</a></li>
-        <li><a href="mailto:{{ site.email }}">{{ site.email }}</a></li>
-      </ul>
-    </nav>
-
-    <nav class="site-footer__block" aria-label="Research">
-      <p class="site-footer__label">Research</p>
-      <ul class="site-footer__list">
-        {%- for p in site.data.projects.current -%}
-          {%- if p.url and p.hide_in_nav != true -%}<li><a href="{{ p.url | relative_url }}">{{ p.title }}</a></li>{%- endif -%}
-        {%- endfor -%}
-        {%- for p in site.data.projects.past -%}
-          {%- if p.url and p.hide_in_nav != true -%}<li><a href="{{ p.url | relative_url }}">{{ p.title }}</a></li>{%- endif -%}
-        {%- endfor -%}
-      </ul>
-    </nav>
-  </div>
-  <div class="wrap site-footer__base">
-    <p>© {{ site.time | date: "%Y" }} {{ site.title }}</p>
-    <p>Built with Jekyll. <a href="{{ '/projects/bns/updates/feed.xml' | relative_url }}">Updates feed</a> · <a href="{{ '/blog/edit/' | relative_url }}" rel="nofollow">Write</a> · <a href="{{ '/thesis/' | relative_url }}" rel="nofollow">Thesis</a></p>
+    <p>© {{ site.time | date: "%Y" }} {{ site.title }}, {{ site.tagline }}</p>
+    <p class="site-footer__links">
+      <a href="mailto:{{ site.email }}">{{ site.email }}</a>
+      <a href="{{ '/about/' | relative_url }}">About</a>
+      <a href="{{ '/projects/bns/updates/feed.xml' | relative_url }}">Updates feed</a>
+      <a href="{{ '/blog/edit/' | relative_url }}" rel="nofollow">Write</a>
+      <a href="{{ '/thesis/' | relative_url }}" rel="nofollow">Thesis</a>
+    </p>
   </div>
 </footer>

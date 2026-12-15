@@ -1,0 +1,18 @@
+<li class="pub">
+  <p class="pub__title">{{ include.pub.title }}</p>
+  {%- if include.pub.authors %}
+  <p class="pub__authors">{{ include.pub.authors | markdownify | remove: '<p>' | remove: '</p>' | strip }}</p>
+  {%- endif %}
+  <p class="pub__venue">{{ include.pub.venue }}</p>
+  {%- if include.pub.links %}
+  <p class="pub__links">
+    {%- for l in include.pub.links -%}
+      {%- if l.url contains '://' -%}
+        <a href="{{ l.url }}">{{ l.label }}</a>
+      {%- else -%}
+        <a href="{{ l.url | relative_url }}">{{ l.label }}</a>
+      {%- endif -%}
+    {%- endfor -%}
+  </p>
+  {%- endif %}
+</li>

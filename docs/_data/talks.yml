@@ -1,0 +1,14 @@
+# Talks and posters on the publications page, newest first (from projects/bns/results.md).
+#   title, authors (owner's name in ** for bold), venue, links (label/url pairs)
+- title: "From Inspiral to Inference: Binary Neutron Star Parameter Estimation with State Space Models"
+  authors: "**K. Yoon**, C. Reissel, P. Harris, E. Katsavounidis"
+  venue: "Talk, AI for Gravitational Waves workshop, CERN, 7 May 2026"
+  links:
+    - { label: "Summary", url: "/projects/bns/updates/2026-05-07-cern-three-experiments/" }
+
+- title: "Direct Parameter Estimation of Binary Neutron Star Mergers with State Space Models"
+  authors: "**K. Yoon**, B. Armstrong, C. Reissel, B. Gupta, D. Chatterjee, P. Harris, E. Katsavounidis, K. Rusch"
+  venue: "Poster, 2026"
+
+- title: "Poster presentation at A3D3"
+  venue: "Poster, A3D3 (Accelerated AI Algorithms for Data-Driven Discovery), June 2025"

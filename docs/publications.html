@@ -1,0 +1,28 @@
+---
+layout: default
+title: Publications and talks
+permalink: /publications/
+summary: Papers, talks and posters.
+---
+<article class="wrap page pubs-page">
+  <header class="page__head">
+    <h1 class="page__title">Publications and talks</h1>
+  </header>
+
+  <h2 class="home-h3">Papers</h2>
+  <ol class="pubs">
+    {%- for pub in site.data.publications %}
+    {% include pub-item.html pub=pub %}
+    {%- endfor %}
+  </ol>
+  <p class="pubs__more">All papers, including the CMS collaboration papers:
+    <a href="{{ site.links.inspire }}">INSPIRE</a> ·
+    <a href="{{ site.links.scholar }}">Google Scholar</a></p>
+
+  <h2 class="home-h3">Talks and posters</h2>
+  <ol class="pubs">
+    {%- for pub in site.data.talks %}
+    {% include pub-item.html pub=pub %}
+    {%- endfor %}
+  </ol>
+</article>
