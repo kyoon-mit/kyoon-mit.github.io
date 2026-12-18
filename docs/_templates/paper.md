@@ -11,4 +11,4 @@ paper:
   venue: "JOURNAL OR arXiv NUMBER (YEAR)"
   link: https://arxiv.org/abs/XXXX.XXXXX
 ---
-{% comment %}Formatting options: /blog/style/ on the site, docs/blog/style.md here. Delete this line.{% endcomment %}
+{% comment %}Formatting options: blog/style.md in the private repository site-private. Delete this line.{% endcomment %}

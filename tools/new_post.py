@@ -8,7 +8,7 @@ Writes docs/_posts/YYYY-MM-DD-<slug>.md from docs/_templates/<kind>.md, with
 today's date and time, and prints its path. The slug comes from the title
 unless --slug is given; it is the post's address, /blog/<slug>/, so it must
 differ from every other post's address (on any date) and from the reserved
-/blog/style/. Field keys are in docs/_data/blog.yml.
+/blog/style/ (kept free; the formatting reference is in site-private). Field keys are in docs/_data/blog.yml.
 """
 
 import argparse

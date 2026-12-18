@@ -70,8 +70,6 @@ defaults:
     values: {sitemap: false}
   - scope: {path: "blog/edit.html"}
     values: {sitemap: false}
-  - scope: {path: "blog/style.md"}
-    values: {sitemap: false}
   - scope: {path: "404.html"}
     values: {sitemap: false}
   - scope: {path: "assets"}

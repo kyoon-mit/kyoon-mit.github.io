@@ -209,8 +209,8 @@ engineering, programming, machine learning and computer science. Listed at
   feed drops it), a link in the description, and template text left in.
 - **Kinds and fields** live in `docs/_data/blog.yml`. A field's `pen` names its
   chip color, so a new field needs no CSS.
-- **Formatting by hand:** every option is on `/blog/style/` (`docs/blog/style.md`),
-  shown rendered and as source. In short: pens `blue red green purple teal
+- **Formatting by hand:** every option is in the formatting reference,
+  `site-private/blog/style.md` (private, never on the public site), shown as source. In short: pens `blue red green purple teal
   magenta pencil` as `<span class="red">…</span>`, `**bold**{:.red}`, or
   `{:.red}` on the line directly under a paragraph, heading or list (no blank
   line between); `ink` keeps the text in ink while `ul`, `wavy`, `boxed`,
@@ -236,7 +236,7 @@ engineering, programming, machine learning and computer science. Listed at
   with `_includes/blog-fields.html` and `_includes/paper-ref.html`; the
   index is `docs/blog/index.html` with `assets/js/blog.js` for its filters;
   `assets/js/blog-owner.js` shows the owner's editor links.
-  `/blog/style/` and `/blog/edit/` set `noindex: true` and are not in the list.
+  `/blog/edit/` sets `noindex: true` and is not in the list.
 - The BNS rules on claims and jargon below apply to BNS pages only.
 
 ## Rules for every BNS page: claims and jargon
