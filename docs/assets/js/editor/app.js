@@ -1415,7 +1415,7 @@ function renderAccount() {
       : `Signed in to GitHub${login ? ` as ${login}` : ''} with a pasted token; posts are published to ${REPO}. `);
     p.append(button('Sign out', signOut, 'ed-link'));
     box.append(p);
-    if (via === 'app' && canWrite === false) box.append(el('p', 'ed-account__warn', `Publishing will fail until this is fixed: ${APP_WRITE}`));
+    if (via === 'app' && canWrite === false) box.append(el('p', 'ed-account__warn', `Publishing will fail until this is fixed: ${gh && gh.whyNot ? `GitHub reports that ${gh.whyNot}. ` : ''}${APP_WRITE}`));
     return;
   }
   box.append($('[data-signin-template]').content.cloneNode(true));

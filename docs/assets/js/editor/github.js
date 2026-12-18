@@ -73,14 +73,27 @@ export class GitHub {
 
   // With the site's GitHub App sign-in: whether an installation of the App
   // covers this repository with Contents write (true or false).
+  // whyNot holds GitHub's answer when it is false.
   async appCanWrite() {
+    this.whyNot = '';
     const {installations} = await this.req('GET', '/user/installations?per_page=100');
     const owner = this.repo.split('/')[0].toLowerCase();
     const i = (installations || []).find(x => (x.account && x.account.login || '').toLowerCase() === owner);
-    if (!i || !i.permissions || i.permissions.contents !== 'write') return false;
+    if (!i) {
+      this.whyNot = `the App has no installation on the ${owner} account`;
+      return false;
+    }
+    const contents = i.permissions && i.permissions.contents;
+    if (contents !== 'write') {
+      this.whyNot = `the installation has Contents: ${contents || 'no access'}, not write (the new permission is not accepted on the installation yet)`;
+      return false;
+    }
     if (i.repository_selection === 'all') return true;
     const r = await this.req('GET', `/user/installations/${i.id}/repositories?per_page=100`);
-    return (r.repositories || []).some(x => x.full_name.toLowerCase() === this.repo.toLowerCase());
+    const names = (r.repositories || []).map(x => x.full_name);
+    if (names.some(n => n.toLowerCase() === this.repo.toLowerCase())) return true;
+    this.whyNot = `the installation covers only ${names.join(', ') || 'no repositories'}, not ${this.repo}`;
+    return false;
   }
 
   // the branch's newest commit and its tree
