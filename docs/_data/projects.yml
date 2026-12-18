@@ -26,7 +26,7 @@ current:
       building an end-to-end agent for LIGO data, aimed at anomaly detection.
       The first step is defining the dataset and gravitational-wave benchmarks.
     tags: [AI agents, Gravitational waves, Anomaly detection]
-    image: /assets/img/projects/placeholder.svg
+    image: /assets/img/projects/agentic-ligo.jpg
     url: /projects/agentic-ligo/
 
   - title: Superconducting magnet control
