@@ -122,3 +122,11 @@
 .mg-data { margin-top: .5rem; }
 .mg-data__desc { margin: .4rem 0 0; font-size: .9rem; line-height: 1.6; color: var(--ink-2); }
 @media (max-width: 520px) { .mg-event { grid-template-columns: 2.9rem minmax(0, 1fr); gap: .8rem; } }
+
+/* generated datasets table and sub-pages */
+.mg-gen { overflow-x: auto; }
+.mg-gen table { width: 100%; font-size: .9rem; }
+.mg-gen td:first-child { font-weight: 600; min-width: 11rem; }
+.mg-gen__asof { margin-top: .6rem; font-size: .85rem; color: var(--ink-2); }
+.mg-gen__refs { list-style: none; padding-left: 0; }
+.mg-gen__refs li { margin-bottom: .6rem; overflow-wrap: anywhere; }

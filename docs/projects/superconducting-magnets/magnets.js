@@ -131,7 +131,7 @@
         ${card('#/documentation', 'documentation', 'Documentation', 'Slides from the Genesis meetings, proposals, papers and additional readings.')}
         ${card('#/updates', 'updates', 'Updates', 'Dated research log of my own work.')}
         ${card('#/models', 'models', 'Models', 'Simulation and surrogate models. Not set up yet.')}
-        ${card('#/data', 'data', 'Data', 'Datasets. Not set up yet.')}
+        ${card('#/data', 'data', 'Data', 'Datasets we generate, with design rationale, location and references. Data received from others.')}
       </div>
       <p class="mg-older">Earlier pages: <a href="#/overview">Overview</a> · <a href="#/background">Background</a> ·
         <a href="#/definitions">Definitions</a> · <a href="#/brainstorm">Brainstorm</a> · <a href="#/results">Results</a></p>
@@ -156,6 +156,16 @@
 
   function viewData() {
     setCrumbs([TOP, ['Data']]);
+    const gen = data.generated || { datasets: [] };
+    const rows = gen.datasets.map(d => `<tr>
+        <td><a href="#/data/${esc(d.slug)}">${esc(d.name)}</a></td>
+        <td>${esc(d.what)}</td><td>${esc(d.made_with)}</td><td>${esc(d.size)}</td><td>${esc(d.status)}</td><td>${esc(d.started)}</td>
+      </tr>`).join('');
+    const table = gen.datasets.length ? `<div class="prose mg-gen">
+        <table><thead><tr><th>Dataset</th><th>What it is</th><th>Made with</th><th>Size</th><th>Status</th><th>Started</th></tr></thead>
+        <tbody>${rows}</tbody></table>
+        ${gen.as_of ? `<p class="mg-gen__asof">As of ${esc(gen.as_of)}. Open a dataset for its design rationale, location and references.</p>` : ''}
+      </div>` : '<div class="prose"><p>Nothing generated yet.</p></div>';
     const ds = data.datasets || [];
     const items = ds.map(d => `<li class="mg-talk">
         <p class="mg-talk__title">${esc(d.title)}</p>
@@ -163,8 +173,23 @@
         ${d.description ? `<p class="mg-data__desc">${esc(d.description)}</p>` : ''}
         ${d.url ? `<p class="mg-talk__files"><a class="mg-btn mg-btn--quiet" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">Open on Google Drive${d.size ? ' · ' + esc(d.size) : ''}</a></p>` : ''}
       </li>`).join('');
-    layout('data', `${pageHead('Data', ds.length ? 'Datasets, kept on Google Drive and linked here.' : '')}
-      ${ds.length ? `<ul class="mg-talks mg-data">${items}</ul>` : '<div class="prose"><p>Not set up yet.</p></div>'}`);
+    layout('data', `${pageHead('Data', gen.intro || '')}
+      <h2 class="mg-plan__h">Datasets we generate</h2>${table}
+      ${ds.length ? `<h2 class="mg-plan__h mg-sections__h">Data received from others</h2><ul class="mg-talks mg-data">${items}</ul>` : ''}`);
+  }
+  function viewDataset(slug) {
+    const d = ((data.generated || {}).datasets || []).find(x => x.slug === slug);
+    if (!d) return viewMissing();
+    setCrumbs([TOP, ['Data', '#/data'], [d.name]]);
+    const refs = d.references.map(r => `<li>${esc(r.text)}${r.url ? ` <a href="${esc(r.url)}"${r.url.startsWith('#/') ? '' : ' target="_blank" rel="noopener noreferrer"'}>${r.url.startsWith('#/') ? 'Open' : esc(r.url)}</a>` : ''}</li>`).join('');
+    layout('data', `${pageHead(d.name, d.what, `${esc(d.made_with)} · ${esc(d.size)} · ${esc(d.status)}`)}
+      <div class="prose mg-gen">
+        <h2>Design rationale</h2>${d.rationale}
+        <h2>Location</h2>${d.location}
+        <h2>References</h2>${refs ? `<ul class="mg-gen__refs">${refs}</ul>` : '<p>None.</p>'}
+      </div>
+      <p class="mg-older"><a href="#/data">All datasets</a>${(data.generated || {}).as_of ? ` · As of ${esc(data.generated.as_of)}` : ''}</p>`);
+    return true;
   }
 
   function monthGrid(y, m, byDay) {
@@ -391,6 +416,7 @@
       else if (path === 'documentation/readings') viewEmpty(path, [TOP, ['Documentation', '#/documentation'], ['Additional readings']], 'Additional readings', 'Nothing here yet.');
       else if (path === 'models') viewEmpty(path, [TOP, ['Models']], 'Models', 'Not set up yet.');
       else if (path === 'data') viewData();
+      else if (p[0] === 'data' && p.length === 2) viewDataset(p[1]);
       else if (path === 'updates') viewUpdates();
       else if (p[0] === 'updates' && p.length === 2) viewUpdate(p[1]);
       else if (path === 'definitions') viewDefinitions();

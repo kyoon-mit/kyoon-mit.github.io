@@ -196,6 +196,18 @@ class Builder:
                     for d in (data_doc or {}).get("datasets", [])]
         datasets = [d for d in datasets if d.get("url", "https://").startswith("https://")]
 
+        gen_doc = yaml.safe_load((src / "generated.yml").read_text()) if (src / "generated.yml").exists() else {}
+        generated = {"as_of": str((gen_doc or {}).get("as_of", "")), "intro": str((gen_doc or {}).get("intro", "")),
+                     "datasets": []}
+        for d in (gen_doc or {}).get("datasets", []):
+            g = {k: str(d.get(k, "")) for k in ("slug", "name", "what", "made_with", "size", "status", "started")}
+            g["rationale"] = self.fix_html(render_md(str(d.get("rationale", ""))))
+            g["location"] = self.fix_html(render_md(str(d.get("location", ""))))
+            g["references"] = [{"text": str(r.get("text", "")), "url": str(r.get("url", ""))}
+                               for r in d.get("references", [])
+                               if not r.get("url") or str(r["url"]).startswith(("#/", "https://"))]
+            generated["datasets"].append(g)
+
         plan = yaml.safe_load((src / "plan.yml").read_text()) if (src / "plan.yml").exists() else None
 
         def safe_links(node):
@@ -210,7 +222,7 @@ class Builder:
 
         return {"v": 1, "built": datetime.date.today().isoformat(), "series": meetings_doc.get("series", {}),
                 "meetings": meetings, "pages": pages, "updates": updates, "glossary": glossary,
-                "datasets": datasets, "plan": safe_links(plan), "files": self.files}
+                "datasets": datasets, "generated": generated, "plan": safe_links(plan), "files": self.files}
 
 
 class PlainBuilder(Builder):
