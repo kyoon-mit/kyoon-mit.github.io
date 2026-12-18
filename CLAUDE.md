@@ -353,11 +353,10 @@ to it, and `/projects/agentic-ligo/monitor/` redirects to it.
 Both private sections (thesis, magnets) open with "Sign in with GitHub", for
 the owner only. There are no password vaults any more.
 
-- GitHub App `kyoon-mit-site-login` (Contents read-only, installed only on
-  `kyoon-mit/site-private`; for the blog editor to publish with it, the owner
-  must give it Contents: Read and write and install it on
-  `kyoon-mit/kyoon-mit.github.io`, which gives the thesis and magnet pages a
-  write-capable token too); redirect URI `/auth/callback/`.
+- GitHub App `kyoon-mit-site-login` (Contents: Read and write, installed on
+  `kyoon-mit/site-private` and `kyoon-mit/kyoon-mit.github.io` since
+  2026-12-18, so the blog editor publishes with it; the thesis and magnet
+  pages get the same write-capable token); redirect URI `/auth/callback/`.
 - The token exchange runs on a Cloudflare Worker,
   `https://kyoon-mit-site-login.kyoon-fbe.workers.dev`; its code is
   `auth-worker/worker.js`, and the client secret lives only in Cloudflare.
