@@ -273,23 +273,25 @@ scratchpad and keep `HOME` and gem paths inside it.
 Before pushing, at least check for broken internal links and that new tables
 and figures render.
 
-## Thesis page (password protected)
+## Thesis page (password, then GitHub sign-in)
 
 `/thesis/` (`docs/thesis/`) is a small Gen 3 style game that gates the owner's
-thesis notes. The path west leads to a tree that asks for the password.
+thesis notes. The path west leads to a tree that asks for the password; the
+right password sends the visitor to GitHub sign-in, and the notes then load
+from the private repository.
 
-- The notes are encrypted in `docs/thesis/vault.json`: PBKDF2-SHA256 with
-  1,000,000 iterations, then AES-256-GCM. No hash of the password is stored;
-  only a correct password decrypts. "Keep logged in" stores a non-extractable
-  key in IndexedDB.
-- The plaintext lives outside the repository, in `../site-private/thesis/`
-  (one folder per section, Markdown or `.tex` files), part of the private
-  repository `kyoon-mit/site-private`. It is never committed to this
-  repository.
+- The password check is `docs/thesis/check.json`: a fixed marker encrypted with
+  the password (PBKDF2-SHA256, 1,000,000 iterations, AES-256-GCM). It holds no
+  notes and no hash of the password. Make or remake it with
+  `uv run --no-project --with cryptography python tools/thesis_encrypt.py --check`;
+  the owner types the password at the prompt. Nothing else stores it.
+- The notes live outside the repository, in `../site-private/thesis/` (one
+  folder per section, Markdown or `.tex` files), part of the private repository
+  `kyoon-mit/site-private`. They are never committed to this repository.
 - To update the notes: edit the plaintext, run
-  `uv run --with cryptography tools/thesis_encrypt.py ../site-private/thesis`, and
-  commit `vault.json`. The tool keeps the salt, so remembered logins stay
-  valid, and it refuses a password that does not open the old vault.
+  `uv run --no-project --with cryptography python tools/thesis_encrypt.py`
+  (writes `../site-private/build/thesis.json`), then commit and push
+  `site-private`. Nothing in this repository changes.
 - Never write the password into a file, a commit message or a log, and never
   hint at it in the game.
 - The notes are the owner's own thesis writing. Add only bullet points and
@@ -299,40 +301,40 @@ thesis notes. The path west leads to a tree that asks for the password.
 - Sprites and the pixel font come from `tools/thesis_art/` (run `art.py`, see
   its docstring); do not hand-edit `docs/thesis/sprites.js`.
 
-## Superconducting magnet section (password protected)
+## Superconducting magnet section (GitHub sign-in)
 
-`/projects/superconducting-magnets/` is a single page that asks for a password
-and then shows the whole section from encrypted data: Documentation (Slides,
-Proposals, Papers, Additional readings), Updates, Models, Data, and the older
-pages (Overview, Background, Definitions, Brainstorm, Results). Routes are in
-the URL fragment (`#/documentation/slides`, `#/updates/<slug>`, ...).
+`/projects/superconducting-magnets/` is a single page that asks the visitor to
+sign in with GitHub (owner only) and then shows the whole section from the
+private repository: Documentation (Slides, Proposals, Papers, Additional
+readings), Updates, Models, Data, and the older pages (Overview, Background,
+Definitions, Brainstorm, Results). Routes are in the URL fragment
+(`#/documentation/slides`, `#/updates/<slug>`, ...).
 
-- Nothing about this section is committed in plain text. The plaintext lives
-  outside the repository, in `../site-private/magnets/` (`meetings.yml` for the
-  slide calendar and notes, `slides/`, `pages/`, `updates/`, `img/`,
+- Nothing about this section is committed to this repository, in plain text or
+  encrypted. The plaintext lives in `../site-private/magnets/` (`meetings.yml`
+  for the slide calendar and notes, `slides/`, `pages/`, `updates/`, `img/`,
   `glossary.yml`, `data.yml`; see its README). Never add magnet pages,
   updates, figures or glossary entries under `docs/`.
 - `../site-private/` is the private GitHub repository `kyoon-mit/site-private`
-  (magnet section in `magnets/`, thesis notes in `thesis/`). Commit and push
-  there after changing the plaintext. `../magnets-private` and
-  `../thesis-private` are links to those folders on the machine where it was
-  set up. Pages deleted from this site's history before the
-  password went on (commit 20e2c6e) are still readable in its git history.
-- Encrypted output: `docs/projects/superconducting-magnets/vault/site.json`
-  and `vault/f/*.bin` (PBKDF2-SHA256, 1,000,000 iterations, AES-256-GCM; IVs
-  and file names are HMACs of the content, so unchanged files stay
-  byte-identical). Build it with
+  (magnet section in `magnets/`, thesis notes in `thesis/`, page data in
+  `build/`). Commit and push there after changing the plaintext.
+  `../magnets-private` and `../thesis-private` are links to those folders on
+  the machine where it was set up.
+- To update the section: edit the plaintext, run
   `uv run --no-project --with cryptography --with markdown --with pyyaml python tools/magnets_encrypt.py`
-  and commit the `vault/` folder.
+  (writes `../site-private/build/magnets.json`), then commit and push
+  `site-private`.
 - The page code is `index.html`, `magnets.js`, `magnets.css`, `icons/` in that
-  folder; `redirects/` keeps the old public addresses working.
-- The owner's password is read from `~/.config/kyoon-site/magnets.pass` (mode
-  600, outside the repository). Never print it, commit it or copy it.
+  folder; `redirects/` keeps the old public addresses working (an external
+  page links to one of them).
 - Slides: PDF only, unless the PowerPoint carries something a PDF loses
   (videos, speaker notes); then both. Data files go on Google Drive and are
-  linked from `data.yml`, never stored in the vault.
-- Behind the password, meeting notes and presenter names are allowed (owner's
+  linked from `data.yml`.
+- Behind the sign-in, meeting notes and presenter names are allowed (owner's
   decision, 2026-11-25); notes stay factual and never criticize anyone.
+- This repository's history was rewritten on 2026-11-28 to remove the old
+  plaintext magnet pages and the encrypted vaults; old commit ids no longer
+  exist.
 
 ## Agentic LIGO benchmark monitor
 
@@ -345,8 +347,8 @@ to it, and `/projects/agentic-ligo/monitor/` redirects to it.
 
 ## GitHub sign-in for the protected sections
 
-Both protected sections (thesis, magnets) also open with "Sign in with GitHub",
-for the owner only. Being moved off the password vaults.
+Both private sections (thesis, magnets) open with "Sign in with GitHub", for
+the owner only. There are no password vaults any more.
 
 - GitHub App `kyoon-mit-site-login` (Contents read-only, installed only on
   `kyoon-mit/site-private`; for the blog editor to publish with it, the owner

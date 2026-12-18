@@ -5,8 +5,8 @@ permalink: /projects/superconducting-magnets/
 noindex: true
 sitemap: false
 summary: >-
-  Password protected.
-# Everything in this section is encrypted in vault/ (tools/magnets_encrypt.py).
+  Private section; opens after GitHub sign-in.
+# The pages load from the private repository kyoon-mit/site-private after GitHub sign-in.
 # This page runs only the site's own scripts and the pinned KaTeX.
 csp: >-
   default-src 'self';
@@ -26,7 +26,6 @@ csp: >-
                          {"left": "\\(", "right": "\\)", "display": false}, {"left": "$", "right": "$", "display": false}]}}
 {%- endcapture -%}
 <div class="wrap doc mg" id="mg"
-     data-vault="{{ '/projects/superconducting-magnets/vault/' | relative_url }}"
      data-icons="{{ '/projects/superconducting-magnets/icons/' | relative_url }}"
      data-glossary="{{ '/assets/js/glossary.js' | relative_url }}"
      data-home="{{ '/' | relative_url }}"
@@ -41,18 +40,12 @@ csp: >-
   <section class="mg-gate" id="mg-gate" hidden>
     <header class="page__head">
       <h1 class="page__title">Superconducting magnet control</h1>
-      <p class="page__lede">This section is password protected.</p>
+      <p class="page__lede">This section is private and opens after signing in with GitHub.</p>
     </header>
     <p><button type="button" class="mg-btn" id="mg-gh">Sign in with GitHub</button></p>
-    <form class="mg-gate__form" id="mg-form" autocomplete="off">
-      <label for="mg-pw">Password</label>
-      <input id="mg-pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
-      <label class="mg-gate__keep"><input type="checkbox" id="mg-keep"> Keep me signed in on this device</label>
-      <button type="submit" class="mg-btn" id="mg-open">Open</button>
-      <p class="mg-gate__msg" id="mg-msg" role="status" aria-live="polite"></p>
-    </form>
+    <p class="mg-gate__msg" id="mg-msg" role="status" aria-live="polite"></p>
   </section>
-  <noscript><p class="page__lede">This section is password protected and needs JavaScript.</p></noscript>
+  <noscript><p class="page__lede">This section is private and needs JavaScript.</p></noscript>
 
   <div id="mg-app" hidden></div>
 </div>

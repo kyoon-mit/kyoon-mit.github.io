@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Encrypt the private thesis notes into docs/thesis/vault.json.
+"""Build the thesis notes for the site, and the password check for the /thesis/ tree.
 
 The notes live outside the repository, one folder per section:
 
@@ -9,22 +9,17 @@ The notes live outside the repository, one folder per section:
         01-a-note.md      an article: first line "# Title", then Markdown
         02-snippet.tex    a LaTeX snippet; title from a first line "% Title"
 
-Run with uv so nothing is installed outside an environment:
+Notes (default): written unencrypted to ../site-private/build/thesis.json, which the
+page reads from the private repository after GitHub sign-in:
 
-    THESIS_PASSWORD=... uv run --with cryptography tools/thesis_encrypt.py SRC
+    uv run --no-project --with cryptography python tools/thesis_encrypt.py
 
-Without THESIS_PASSWORD the password is prompted for; it is never written to
-disk. If vault.json exists, its salt is kept, so remembered logins stay valid,
-and the password must open the old vault, so a typo cannot re-key it. Pass
---new-password to change the password (this logs everyone out).
+Password check (--check): docs/thesis/check.json holds only a fixed marker encrypted
+with the password (PBKDF2-HMAC-SHA256, 1,000,000 iterations -> AES-256-GCM), so the
+tree can tell the right password from a wrong one. The password is prompted for (or
+read from THESIS_PASSWORD) and never written to disk:
 
-Format: PBKDF2-HMAC-SHA256 (1,000,000 iterations, 16-byte salt) -> AES-256-GCM
-(12-byte IV, tag appended, associated data "thesis-vault-v1").
-
---plain FILE writes the notes unencrypted to FILE instead (no password); the page reads
-it from kyoon-mit/site-private after GitHub sign-in:
-
-    uv run --no-project --with cryptography python tools/thesis_encrypt.py ../site-private/thesis --plain ../site-private/build/thesis.json
+    uv run --no-project --with cryptography python tools/thesis_encrypt.py --check
 """
 import argparse
 import base64
@@ -81,44 +76,48 @@ def collect(src: Path) -> dict:
     }
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("src", type=Path, help="folder with one subfolder per section")
-    ap.add_argument("--new-password", action="store_true", help="re-key with a new password and salt")
-    ap.add_argument("--plain", type=Path, help="write the notes unencrypted to this file instead of the vault")
-    args = ap.parse_args()
+CHECK = Path(__file__).resolve().parent.parent / "docs" / "thesis" / "check.json"
+CHECK_AAD = b"thesis-check-v1"
+SRC_DEFAULT = Path(__file__).resolve().parent.parent.parent / "site-private" / "thesis"
+PLAIN_DEFAULT = Path(__file__).resolve().parent.parent.parent / "site-private" / "build" / "thesis.json"
 
-    if args.plain:
-        args.plain.parent.mkdir(parents=True, exist_ok=True)
-        args.plain.write_text(json.dumps(collect(args.src), ensure_ascii=False, indent=1) + "\n")
-        print(f"wrote {args.plain}")
-        return 0
 
+def write_check() -> int:
+    """docs/thesis/check.json: a fixed marker encrypted with the password, nothing else."""
     pw = os.environ.get("THESIS_PASSWORD") or getpass.getpass("Thesis password: ")
     if not pw:
         print("empty password", file=sys.stderr)
         return 1
-
-    old = json.loads(OUT.read_text()) if OUT.exists() else None
-    if old and not args.new_password:
-        salt = base64.b64decode(old["salt"])
+    if not os.environ.get("THESIS_PASSWORD") and getpass.getpass("Repeat: ") != pw:
+        print("passwords differ", file=sys.stderr)
+        return 1
+    if OUT.exists():  # the old vault, while it is still there, catches a typo
+        old = json.loads(OUT.read_text())
         try:
-            AESGCM(derive(pw, salt, old["iter"])).decrypt(base64.b64decode(old["iv"]), base64.b64decode(old["ct"]), AAD)
+            AESGCM(derive(pw, base64.b64decode(old["salt"]), old["iter"])).decrypt(
+                base64.b64decode(old["iv"]), base64.b64decode(old["ct"]), AAD)
         except InvalidTag:
-            print("This password does not open the existing vault. Use --new-password to change it.", file=sys.stderr)
+            print("This password does not open the existing vault.json; check it and try again.", file=sys.stderr)
             return 2
-    else:
-        if not os.environ.get("THESIS_PASSWORD") and getpass.getpass("Repeat: ") != pw:
-            print("passwords differ", file=sys.stderr)
-            return 1
-        salt = secrets.token_bytes(16)
-
-    payload = json.dumps(collect(args.src), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    iv = secrets.token_bytes(12)
-    ct = AESGCM(derive(pw, salt, ITER)).encrypt(iv, payload, AAD)
+    salt, iv = secrets.token_bytes(16), secrets.token_bytes(12)
+    ct = AESGCM(derive(pw, salt, ITER)).encrypt(iv, CHECK_AAD, CHECK_AAD)
     b64 = lambda b: base64.b64encode(b).decode("ascii")
-    OUT.write_text(json.dumps({"v": 1, "kdf": "PBKDF2-SHA256", "iter": ITER, "salt": b64(salt), "iv": b64(iv), "ct": b64(ct)}, indent=1) + "\n")
-    print(f"wrote {OUT} ({len(payload)} bytes of notes)")
+    CHECK.write_text(json.dumps({"v": 1, "kdf": "PBKDF2-SHA256", "iter": ITER, "salt": b64(salt), "iv": b64(iv), "ct": b64(ct)}, indent=1) + "\n")
+    print(f"wrote {CHECK} (holds no notes)")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("src", type=Path, nargs="?", default=SRC_DEFAULT, help="folder with one subfolder per section (default ../site-private/thesis)")
+    ap.add_argument("--plain", type=Path, default=PLAIN_DEFAULT, help="where to write the notes (default ../site-private/build/thesis.json)")
+    ap.add_argument("--check", action="store_true", help="write docs/thesis/check.json from the password instead")
+    args = ap.parse_args()
+    if args.check:
+        return write_check()
+    args.plain.parent.mkdir(parents=True, exist_ok=True)
+    args.plain.write_text(json.dumps(collect(args.src), ensure_ascii=False, indent=1) + "\n")
+    print(f"wrote {args.plain}")
     return 0
 
 

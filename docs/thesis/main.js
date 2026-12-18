@@ -1,4 +1,4 @@
-/* Thesis page boot: show the notes if a remembered key works, else start the gate. */
+/* Thesis page boot: show the notes when signed in with GitHub, else start the game. */
 'use strict';
 (async () => {
   let shown = false;

@@ -783,24 +783,11 @@ window.WORLD = (() => {
       return;
     }
     await say('ANCIENT TREE: ...Yes. That is the word.');
-    if (window.GHAUTH) {
-      await say('ANCIENT TREE: Go on. The pages are waiting.');
-      close();
-      await fadeTo(1, 40, WHITE);
-      TG.stop();
-      GHAUTH.signIn('/thesis/');
-      return;
-    }
-    await say('ANCIENT TREE: Shall I remember you?\nKeep logged in?', { wait: false });
-    const keep = await yesno();
-    const ok = await VAULT.remember(res.key, keep);
-    if (keep) await say(ok ? 'ANCIENT TREE: Then I will remember you, until you log out.' : 'ANCIENT TREE: This browser will not let me remember. I will forget you when you leave.');
-    else await say('ANCIENT TREE: Then I will forget you when you close this tab.');
     await say('ANCIENT TREE: Go on. The pages are waiting.');
     close();
     await fadeTo(1, 40, WHITE);
     TG.stop();
-    VAULT.show(res.data);
+    GHAUTH.signIn('/thesis/');
   }
   async function fireTree() {
     const T = S.tree, ST = st().tree;

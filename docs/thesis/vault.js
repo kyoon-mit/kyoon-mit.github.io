@@ -1,113 +1,33 @@
-/* Thesis notes: loaded from the private repository after GitHub sign-in (build/thesis.json), or
-   decrypted from vault.json with the password (PBKDF2 + AES-GCM); remembered keys; the notes reader. */
+/* Thesis notes: the tree checks the password against check.json (a fixed marker encrypted
+   with it, PBKDF2 + AES-GCM; it holds no notes), then the notes load from the private
+   repository after GitHub sign-in (build/thesis.json); the notes reader. */
 'use strict';
 window.VAULT = (() => {
-  const AAD = new TextEncoder().encode('thesis-vault-v1');
-  const DB = 'thesis-vault', STORE = 'keys', REC = 'key';
-  const TOKEN = 'thesis-session';
-  const SESSION_MS = 12 * 3600 * 1000;
-  let vault = null;
-
+  const AAD = new TextEncoder().encode('thesis-check-v1');
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  async function loadVault() {
-    if (vault) return vault;
-    const r = await fetch('vault.json', { cache: 'no-cache' });
+  let check = null;
+  async function loadCheck() {
+    if (check) return check;
+    const r = await fetch('check.json', { cache: 'no-cache' });
     if (!r.ok) throw new Error('net');
-    vault = await r.json();
-    return vault;
-  }
-  async function deriveKey(pw, v) {
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(v.salt), iterations: v.iter },
-      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-  }
-  async function decrypt(key, v) {
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(v.iv), additionalData: AAD }, key, b64(v.ct));
-    return JSON.parse(new TextDecoder().decode(pt));
+    check = await r.json();
+    return check;
   }
   async function tryPassword(pw) {
-    let v;
-    try { v = await loadVault(); } catch (_) { return { ok: false, error: 'net' }; }
+    let c;
+    try { c = await loadCheck(); } catch (_) { return { ok: false, error: 'net' }; }
     try {
-      const key = await deriveKey(pw, v);
-      const data = await decrypt(key, v);
-      return { ok: true, key, data };
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(c.salt), iterations: c.iter },
+        base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      const pt = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(c.iv), additionalData: AAD }, key, b64(c.ct)));
+      return { ok: pt.length === AAD.length && pt.every((v, i) => v === AAD[i]) };
     } catch (_) {
       return { ok: false, error: 'pw' };
     }
   }
-
-  // ---------------------------------------------------------------- remembered key (IndexedDB, non-extractable)
-  function db() {
-    return new Promise((res, rej) => {
-      const r = indexedDB.open(DB, 1);
-      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    });
-  }
-  async function idb(mode, fn) {
-    const d = await db();
-    try {
-      return await new Promise((res, rej) => {
-        const tx = d.transaction(STORE, mode), st = tx.objectStore(STORE);
-        const q = fn(st);
-        tx.oncomplete = () => res(q && q.result);
-        tx.onerror = () => rej(tx.error);
-        tx.onabort = () => rej(tx.error);
-      });
-    } finally { d.close(); }
-  }
-  const getRec = () => idb('readonly', st => st.get(REC));
-  const putRec = v => idb('readwrite', st => st.put(v, REC));
-  const delRec = () => idb('readwrite', st => st.delete(REC)).catch(() => {});
-  function randomToken() {
-    const a = crypto.getRandomValues(new Uint8Array(16));
-    return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
-  }
-  let memKey = null;
-  async function remember(key, keep) {
-    memKey = key;
-    const v = await loadVault();
-    const rec = { key, mode: keep ? 'persist' : 'session', salt: v.salt, at: Date.now() };
-    try {
-      if (!keep) {
-        rec.token = randomToken();
-        sessionStorage.setItem(TOKEN, rec.token);
-      }
-      await putRec(rec);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-  async function recall() {
-    let rec;
-    try { rec = await getRec(); } catch (_) { return null; }
-    if (!rec || !rec.key) return null;
-    let v;
-    try { v = await loadVault(); } catch (_) { return null; }
-    let bad = rec.salt !== v.salt;
-    if (!bad && rec.mode === 'session') {
-      let tok = null;
-      try { tok = sessionStorage.getItem(TOKEN); } catch (_) {}
-      bad = !tok || tok !== rec.token || Date.now() - rec.at > SESSION_MS;
-    }
-    if (bad) { await delRec(); return null; }
-    try {
-      const data = await decrypt(rec.key, v);
-      memKey = rec.key;
-      return data;
-    } catch (_) {
-      await delRec();
-      return null;
-    }
-  }
-  async function logout() {
-    memKey = null;
+  function logout() {
     if (window.GHAUTH) GHAUTH.signOut();
-    await delRec();
-    try { sessionStorage.removeItem(TOKEN); } catch (_) {}
     location.replace(location.pathname);
   }
 
@@ -257,13 +177,8 @@ window.VAULT = (() => {
   }
 
   async function boot() {
-    if (window.GHAUTH && GHAUTH.signedIn) {
-      try { show(await GHAUTH.json('build/thesis.json')); return true; } catch (_) { /* fall back to the vault */ }
-    }
-    if (!window.crypto || !crypto.subtle) return false;
-    const data = await recall();
-    if (data) { show(data); return true; }
-    return false;
+    if (!window.GHAUTH || !GHAUTH.signedIn) return false;
+    try { show(await GHAUTH.json('build/thesis.json')); return true; } catch (_) { return false; }
   }
-  return { tryPassword, remember, recall, logout, show, boot, get hasKey() { return !!memKey; } };
+  return { tryPassword, logout, show, boot };
 })();

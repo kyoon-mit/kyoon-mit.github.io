@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Encrypt the superconducting magnet section into docs/projects/superconducting-magnets/vault/.
+"""Build the superconducting magnet section's page data for the site.
 
-The plaintext lives outside the repository (default ../site-private/magnets/):
+The plaintext lives outside this repository, in the private repository kyoon-mit/site-private
+(default ../site-private/magnets/):
 
     meetings.yml        slide calendar: meetings, talks, files, notes
     slides/*.pdf        the decks
@@ -11,27 +12,11 @@ The plaintext lives outside the repository (default ../site-private/magnets/):
     img/...             figures; pages and updates refer to them as /assets/img/magnets/...
     glossary.yml        terms for the definitions page and the hover links
 
-Run with uv so nothing is installed outside an environment:
+It writes ../site-private/build/magnets.json, with each file's path in the private
+repository; the section's page reads it, and the files, after GitHub sign-in. Commit and
+push site-private afterwards. Nothing is written into this repository.
 
     uv run --no-project --with cryptography --with markdown --with pyyaml python tools/magnets_encrypt.py
-
-The password comes from MAGNETS_PASSWORD, else from ~/.config/kyoon-site/magnets.pass,
-else it is prompted for twice and saved to that file (mode 600, outside the repository;
---no-save skips saving). If the vault exists, its salt is kept, so remembered logins stay
-valid, and the password must open the old vault. --new-password re-keys everything.
-
-Format: PBKDF2-HMAC-SHA256 (1,000,000 iterations, 16-byte salt) -> 32-byte AES-256-GCM key.
-site.json holds the page data (associated data "magnets-vault-v1"). Each file is
-f/<id>.bin = 12-byte IV || ciphertext || tag (associated data "magnets-vault-v1/<id>").
-IVs and ids are HMACs of the content under a key derived from the AES key, so an unchanged
-file gives the same bytes and git sees no change; nothing about the content is readable
-without the password.
-
---plain FILE writes the same page data unencrypted to FILE (no password needed), with each
-file's path in the private repository instead of a vault blob; the page reads it, and the
-files, from kyoon-mit/site-private after GitHub sign-in:
-
-    uv run --no-project --with cryptography --with markdown --with pyyaml python tools/magnets_encrypt.py --plain ../site-private/build/magnets.json
 """
 import argparse
 import base64
@@ -43,14 +28,12 @@ import html
 import json
 import os
 import re
-import secrets
 import stat
 import sys
 from pathlib import Path
 
 import markdown
 import yaml
-from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
@@ -269,58 +252,20 @@ def read_password(new: bool, save: bool) -> str:
     return pw
 
 
+PLAIN_DEFAULT = REPO.parent / "site-private" / "build" / "magnets.json"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src", type=Path, nargs="?", default=SRC_DEFAULT, help="plaintext folder (default ../site-private/magnets)")
-    ap.add_argument("--out", type=Path, default=OUT, help="output folder (default the site's vault folder)")
-    ap.add_argument("--new-password", action="store_true", help="re-key with a new password and salt")
-    ap.add_argument("--no-save", action="store_true", help="do not save a prompted password")
-    ap.add_argument("--plain", type=Path, help="write the page data unencrypted to this file instead of the vault")
+    ap.add_argument("--plain", type=Path, default=PLAIN_DEFAULT, help="where to write the page data (default ../site-private/build/magnets.json)")
     args = ap.parse_args()
-
-    if args.plain:
-        builder = PlainBuilder(args.src)
-        data = builder.build()
-        args.plain.parent.mkdir(parents=True, exist_ok=True)
-        args.plain.write_text(json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
-        print(f"wrote {args.plain}: {len(data['meetings'])} meetings, {len(data['pages'])} pages, "
-              f"{len(data['updates'])} updates, {len(data['glossary'])} terms, {len(data['files'])} files")
-        return 0
-
-    out: Path = args.out
-    site = out / "site.json"
-    old = json.loads(site.read_text()) if site.exists() else None
-    pw = read_password(args.new_password or not old, not args.no_save)
-    if old and not args.new_password:
-        salt = base64.b64decode(old["salt"])
-        try:
-            AESGCM(derive(pw, salt, old["iter"])).decrypt(base64.b64decode(old["iv"]), base64.b64decode(old["ct"]), AAD)
-        except InvalidTag:
-            print("This password does not open the existing vault. Use --new-password to change it.", file=sys.stderr)
-            return 2
-    else:
-        salt = secrets.token_bytes(16)
-
-    key = derive(pw, salt, ITER)
-    sealer = Sealer(key)
-    builder = Builder(args.src, sealer)
+    builder = PlainBuilder(args.src)
     data = builder.build()
-    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
-    iv, ct = sealer.seal(payload, AAD)
-
-    (out / "f").mkdir(parents=True, exist_ok=True)
-    for fid, blob in builder.blobs.items():
-        p = out / "f" / f"{fid}.bin"
-        if not p.exists() or p.read_bytes() != blob:
-            p.write_bytes(blob)
-    stale = [p for p in (out / "f").glob("*.bin") if p.stem not in builder.blobs]
-    for p in stale:
-        p.unlink()
-    site.write_text(json.dumps({"v": 1, "kdf": "PBKDF2-SHA256", "iter": ITER, "salt": b64(salt),
-                                "iv": b64(iv), "ct": b64(ct)}, indent=1) + "\n")
-    print(f"wrote {site}: {len(data['meetings'])} meetings, {len(data['pages'])} pages, {len(data['updates'])} updates, "
-          f"{len(data['glossary'])} terms, {len(builder.blobs)} files ({sum(len(b) for b in builder.blobs.values())} bytes)"
-          + (f"; removed {len(stale)} stale files" if stale else ""))
+    args.plain.parent.mkdir(parents=True, exist_ok=True)
+    args.plain.write_text(json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
+    print(f"wrote {args.plain}: {len(data['meetings'])} meetings, {len(data['pages'])} pages, "
+          f"{len(data['updates'])} updates, {len(data['glossary'])} terms, {len(data['files'])} files")
     return 0
 
 

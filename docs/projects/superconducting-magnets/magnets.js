@@ -1,84 +1,29 @@
-/* Superconducting magnet section: GitHub sign-in or password gate, and the pages behind it.
-   After GitHub sign-in the page data and files come from the private repository
-   (build/magnets.json, written by tools/magnets_encrypt.py --plain); with the password they come
-   from vault/site.json and vault/f/*.bin, decrypted here (PBKDF2 + AES-GCM). Routes live in the URL fragment: #/documentation/slides, #/updates/<slug>, ... */
+/* Superconducting magnet section: GitHub sign-in, and the pages behind it. After sign-in the
+   page data and files come from the private repository kyoon-mit/site-private
+   (build/magnets.json, written by tools/magnets_encrypt.py). Routes live in the URL fragment:
+   #/documentation/slides, #/updates/<slug>, ... */
 'use strict';
 (() => {
   const root = document.getElementById('mg');
   if (!root) return;
-  const VAULT = root.dataset.vault;
   const ICONS = root.dataset.icons;
   const GLOSSARY_JS = root.dataset.glossary;
   const KATEX = JSON.parse(root.dataset.katex);
-  const AAD = 'magnets-vault-v1';
-  const enc = new TextEncoder(), dec = new TextDecoder();
-  const DB = 'magnets-vault', STORE = 'keys', REC = 'key';
   const gate = document.getElementById('mg-gate');
   const app = document.getElementById('mg-app');
   const crumbs = document.getElementById('mg-crumbs');
-  let head = null, key = null, data = null;
+  let data = null;
   const blobs = new Map();
 
-  // ------------------------------------------------------------------ crypto
-  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  async function loadHead() {
-    if (head) return head;
-    const r = await fetch(VAULT + 'site.json', { cache: 'no-cache' });
-    if (!r.ok) throw new Error('net');
-    head = await r.json();
-    return head;
-  }
-  async function deriveKey(pw, h) {
-    const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(h.salt), iterations: h.iter },
-      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-  }
-  async function openVault(k, h) {
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(h.iv), additionalData: enc.encode(AAD) }, k, b64(h.ct));
-    return JSON.parse(dec.decode(pt));
-  }
+  // ------------------------------------------------------------------ files from the private repository
   async function fileUrl(id) {
     if (blobs.has(id)) return blobs.get(id);
     const meta = data.files[id];
-    if (!meta) throw new Error('missing');
-    if (meta.path) {
-      const gh = URL.createObjectURL(await GHAUTH.blob(meta.path, meta.type));
-      blobs.set(id, gh);
-      return gh;
-    }
-    const r = await fetch(VAULT + 'f/' + id + '.bin');
-    if (!r.ok) throw new Error('net');
-    const buf = new Uint8Array(await r.arrayBuffer());
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12), additionalData: enc.encode(AAD + '/' + id) },
-      key, buf.slice(12));
-    const url = URL.createObjectURL(new Blob([pt], { type: meta.type }));
+    if (!meta || !meta.path) throw new Error('missing');
+    const url = URL.createObjectURL(await GHAUTH.blob(meta.path, meta.type));
     blobs.set(id, url);
     return url;
   }
-
-  // ------------------------------------------------------------------ remembered key (IndexedDB, non-extractable)
-  function db() {
-    return new Promise((res, rej) => {
-      const r = indexedDB.open(DB, 1);
-      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    });
-  }
-  async function idb(mode, fn) {
-    const d = await db();
-    try {
-      return await new Promise((res, rej) => {
-        const tx = d.transaction(STORE, mode), q = fn(tx.objectStore(STORE));
-        tx.oncomplete = () => res(q && q.result);
-        tx.onerror = () => rej(tx.error);
-        tx.onabort = () => rej(tx.error);
-      });
-    } finally { d.close(); }
-  }
-  const getRec = () => idb('readonly', st => st.get(REC)).catch(() => null);
-  const putRec = v => idb('readwrite', st => st.put(v, REC)).catch(() => {});
-  const delRec = () => idb('readwrite', st => st.delete(REC)).catch(() => {});
 
   // ------------------------------------------------------------------ helpers
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -467,54 +412,27 @@
   }
 
   // ------------------------------------------------------------------ gate
-  function show(d, k) {
-    data = d; key = k;
+  const msg = document.getElementById('mg-msg');
+  function show(d) {
+    data = d;
     gate.hidden = true; app.hidden = false;
     route();
   }
-  async function signOut() {
+  function signOut() {
     if (window.GHAUTH) GHAUTH.signOut();
-    await delRec();
     blobs.forEach(u => URL.revokeObjectURL(u));
     location.replace(location.pathname);
   }
-  const form = document.getElementById('mg-form'), pw = document.getElementById('mg-pw');
-  const keep = document.getElementById('mg-keep'), msg = document.getElementById('mg-msg'), btn = document.getElementById('mg-open');
-  form.addEventListener('submit', async ev => {
-    ev.preventDefault();
-    if (!pw.value) return;
-    btn.disabled = true; msg.textContent = 'Opening…';
-    let h;
-    try { h = await loadHead(); } catch (_) { msg.textContent = 'Could not load the page data. Check the connection and try again.'; btn.disabled = false; return; }
-    try {
-      const k = await deriveKey(pw.value, h);
-      const d = await openVault(k, h);
-      pw.value = ''; msg.textContent = '';
-      if (keep.checked) await putRec({ k, salt: h.salt });
-      show(d, k);
-    } catch (_) {
-      msg.textContent = 'Wrong password.';
-      pw.select();
-    }
-    btn.disabled = false;
-  });
   const gh = document.getElementById('mg-gh');
   if (gh) gh.addEventListener('click', () => GHAUTH.signIn(location.pathname + location.hash));
   window.addEventListener('hashchange', route);
 
   (async () => {
     if (window.GHAUTH && GHAUTH.signedIn) {
-      try { show(await GHAUTH.json('build/magnets.json'), null); return; }
+      try { show(await GHAUTH.json('build/magnets.json')); return; }
       catch (e) { if (e.message !== 'signin') msg.textContent = e.message === 'denied' ? 'This GitHub account cannot open this section.' : 'Could not load the page data from GitHub. Try again.'; }
     }
-    if (!window.crypto || !crypto.subtle) { msg.textContent = 'This browser cannot decrypt the page (it needs Web Crypto over HTTPS).'; gate.hidden = false; return; }
-    try {
-      const [h, rec] = await Promise.all([loadHead(), getRec()]);
-      if (rec && rec.k && rec.salt === h.salt) {
-        try { show(await openVault(rec.k, h), rec.k); return; } catch (_) { await delRec(); }
-      }
-    } catch (_) { /* fall through to the gate */ }
     gate.hidden = false;
-    pw.focus();
+    if (gh) gh.focus();
   })();
 })();
