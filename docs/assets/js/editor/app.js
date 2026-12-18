@@ -1233,8 +1233,7 @@ function renderHeader() {
   renderLinks();
   $('[data-slug]').value = cur.slug;
   $('[data-toc]').checked = m.toc;
-  $('[data-draft]').checked = m.draft;
-  $('[data-draft]').disabled = !!cur.path;
+  for (const r of $$('[data-vis]')) r.checked = (r.value === 'private') === !!m.draft;
   $('[data-date]').value = m.date ? m.date.slice(0, 10) : '';
   headDate();
   slugHint();
@@ -1267,7 +1266,7 @@ function dateHint(show) {
 function updateBar() {
   if (!cur) return;
   const pub = $('[data-publish]');
-  pub.textContent = cur.meta.draft ? 'Save private draft' : cur.path && cur.public ? 'Publish changes' : 'Publish';
+  pub.textContent = cur.meta.draft ? (cur.path ? 'Make it only me' : 'Save for only me') : cur.path && cur.public ? 'Publish changes' : 'Publish';
   pub.disabled = !gh || !canEdit();
   pub.title = !gh ? 'Sign in on the Posts page to publish' : readOnly ? 'This post is open in another tab or window' : '';
   $('[data-delete]').hidden = !cur.path;
@@ -1340,10 +1339,12 @@ function wire() {
     cur.meta.toc = e.target.checked;
     changed();
   });
-  $('[data-draft]').addEventListener('change', e => {
-    cur.meta.draft = e.target.checked;
+  for (const r of $$('[data-vis]')) r.addEventListener('change', e => {
+    cur.meta.draft = e.target.value === 'private';
     changed();
+    updateBar();
   });
+  $('[data-preview]').addEventListener('click', preview);
   $('[data-date]').addEventListener('change', e => {
     const v = e.target.value;
     if (v) {
@@ -1652,7 +1653,8 @@ async function showList(msg, kind) {
     notice('This browser does not allow the editor to keep drafts (private window?); publish before you leave.', 'error');
   }
   for (const d of drafts) if (!d.dirty && !d.path) withLock(d.id, () => store.deleteDraft(d.id)).catch(() => {});
-  const shown = drafts.filter(d => d.dirty).sort((a, b) => b.updated - a.updated);
+  for (const d of drafts) if (d.preview) store.deleteDraft(d.id).catch(() => {});
+  const shown = drafts.filter(d => d.dirty && !d.preview).sort((a, b) => b.updated - a.updated);
   const dl = $('[data-draft-list]');
   dl.textContent = '';
   $('[data-drafts]').hidden = !shown.length;
@@ -1837,37 +1839,84 @@ function paperProblem(m) {
 
 // Pictures added in this browser go into the private draft file itself.
 async function embedImages(node) {
-  if (node.type === 'figure' && node.attrs && /^local:/.test(node.attrs.src || '')) {
-    const rec = await store.getImage(node.attrs.src.slice(6)).catch(() => null);
+  const src = node.type === 'figure' && node.attrs && node.attrs.src || '';
+  if (/^local:/.test(src)) {
+    const rec = await store.getImage(src.slice(6)).catch(() => null);
     if (!rec) throw new Error('an image is missing from this browser\'s storage; remove it and add it again');
     node.attrs.src = await readAs(rec.blob, 'readAsDataURL');
+  } else if (src.startsWith('/assets/img/blog/')) {
+    const r = await fetch(BASE + src).catch(() => null);
+    if (!r || !r.ok) throw new Error(`the image ${src} could not be read from the site`);
+    node.attrs.src = await readAs(await r.blob(), 'readAsDataURL');
   }
   for (const k of node.content || []) await embedImages(k);
 }
 
-// A draft is saved as one file in the private repository, never in the site's.
+const viewURL = params => `${BASE}/blog/view/?${new URLSearchParams(params)}`;
+
+// "Only me": the post is one file in the private repository, never in the
+// site's. A post on the public blog that is made "only me" leaves the blog.
 async function savePrivate() {
-  const c = cur, m = c.meta;
+  const c = cur, m = c.meta, title = oneLine(m.title) || 'Untitled';
   closePopover(true);
-  if (c.path) return status('This post is already on the site, so it cannot become a private draft. Untick Draft to publish your changes.', 'error');
+  if (c.path && !confirm(`"${title}" is on the public blog. Make it only you?\n\nIt is removed from the blog and kept in the private repository. Its earlier public version stays in the public repository's history.`)) return;
+  let moved = null;
   busy(true);
   try {
     await flush();
-    status(`Saving the private draft to ${PRIV_REPO}…`);
+    status(`Saving for only you in ${PRIV_REPO}…`);
     const doc = view.state.doc.toJSON();
     await embedImages(doc);
     const key = c.priv || `${newSlug(c.slug || m.title) || 'untitled'}-${store.randomId().slice(0, 8)}`;
-    const text = JSON.stringify({version: 1, meta: m, slug: c.slug, slugTouched: c.slugTouched, doc, saved: new Date().toISOString()});
-    await privGh().commit(`Save blog draft "${oneLine(m.title) || 'Untitled'}"`, [{path: `${PRIV_DIR}/${key}.json`, text}]);
+    const text = JSON.stringify({version: 1, meta: {...m, redirects: []}, slug: c.slug, slugTouched: c.slugTouched, doc, saved: new Date().toISOString()});
+    await privGh().commit(`Save blog post for only me "${title}"`, [{path: `${PRIV_DIR}/${key}.json`, text}]);
     c.priv = key;
-    if (cur === c) await saveDraft();
-    status(`Private draft saved to ${PRIV_REPO} at ${clock(Date.now())}; it is not on the site and not public.`, 'ok');
+    if (c.path) {
+      status('Saved privately; removing it from the public blog…');
+      for (let attempt = 1; ; attempt++) {
+        try {
+          await deleteOn(c, await gh.head());
+          break;
+        } catch (e) {
+          if (attempt < 3 && e.status === 422 && /fast.forward/i.test(e.message)) continue;
+          throw new Error(`it is saved privately, but could not be removed from the blog (${explain(e)}); try again`);
+        }
+      }
+      // what is open becomes a private post in this browser
+      const id = 'new-' + store.randomId();
+      await store.putDraft({...record(), id, path: null, baseSha: null, public: false, doc, priv: key, dirty: false});
+      await store.deleteDraft(c.id).catch(() => {});
+      dropBackup(c.id);
+      moved = id;
+    } else {
+      if (cur === c) await saveDraft();
+      statusLink(`Saved for only you at ${clock(Date.now())}; not on the blog, not public. `, viewURL({p: key}), 'View it');
+    }
   } catch (e) {
     const access = e.status === 403 || e.status === 404 ? ` The sign-in needs write access to ${PRIV_REPO}.` : '';
-    status(`Draft not saved: ${explain(e)}.${access}`, 'error');
+    status(`Not saved: ${explain(e)}.${access}`, 'error');
   } finally {
     busy(false);
   }
+  if (moved) {
+    history.replaceState(null, '', '?' + new URLSearchParams({draft: moved}));
+    await route();
+    statusLink(`"${title}" is now only yours: removed from the blog, kept in ${PRIV_REPO}. `, viewURL({p: c.priv}), 'View it');
+  }
+}
+
+// Preview: the post as the blog page shows it, in a new tab; nothing goes to
+// GitHub. The copy it shows is handed over through this browser's storage.
+async function preview() {
+  if (!cur) return;
+  await flush();
+  const id = 'preview-' + TAB;
+  try {
+    await store.putDraft({...record(), id, path: null, dirty: false, preview: true});
+  } catch (e) {
+    return status('This browser does not allow the editor to keep data, so Preview cannot open.', 'error');
+  }
+  window.open(viewURL({preview: id}), '_blank', 'noopener');
 }
 
 // Opens a private draft: this browser's copy when it has one, else the saved file.
@@ -1917,10 +1966,14 @@ async function listPrivate(seq) {
     });
     if (seq !== navSeq || cur) return;
     items.sort((a, b) => (a.saved < b.saved ? 1 : -1));
-    ps.textContent = items.length ? '' : 'No private drafts.';
+    ps.textContent = items.length ? '' : 'Nothing kept for only you yet.';
     for (const p of items) {
-      pl.append(listItem(`Private draft${p.saved ? ` \u00b7 saved ${dayOf(p.saved)}` : ''}`, p.title,
-        '?' + new URLSearchParams({private: p.key}), () => go({private: p.key})));
+      const v = el('a', 'ed-link ed-item__drop', 'View');
+      v.href = viewURL({p: p.key});
+      v.target = '_blank';
+      v.rel = 'noopener';
+      pl.append(listItem(`Only me${p.saved ? ` \u00b7 saved ${dayOf(p.saved)}` : ''}`, p.title,
+        '?' + new URLSearchParams({private: p.key}), () => go({private: p.key}), v));
     }
   } catch (e) {
     if (seq === navSeq && !cur) ps.textContent = `Could not list the private drafts: ${explain(e)}`;

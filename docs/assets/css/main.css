@@ -1255,3 +1255,7 @@ a.panel:hover { border-color: var(--accent); transform: translateY(-2px); color:
 .panel__img img[src$=".jpg"] { object-fit: cover; padding: 0; }
 :root[data-theme="dark"] .panel__img img[src$=".jpg"] { filter: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .panel__img img[src$=".jpg"] { filter: none; } }
+
+/* /blog/view/: preview and "only me" posts */
+.pv-banner { margin: 1rem 0 1.75rem; padding: .7rem 1rem; border-radius: 10px; background: var(--accent-wash); color: var(--ink-2); font-size: .92rem; }
+.pv-banner .pill { margin-left: .5rem; }

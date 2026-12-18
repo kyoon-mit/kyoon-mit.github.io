@@ -47,8 +47,8 @@ summary: >-
       <ol class="blog-list ed-list" data-draft-list></ol>
     </section>
     <section data-private hidden>
-      <h2 class="ed-h">Private drafts</h2>
-      <p class="ed-muted">Saved in the private repository; never on the site and never public.</p>
+      <h2 class="ed-h">Only me</h2>
+      <p class="ed-muted">Kept in the private repository; only you can open them, never public.</p>
       <p class="ed-muted" data-private-status></p>
       <ol class="blog-list ed-list" data-private-list></ol>
     </section>
@@ -65,6 +65,7 @@ summary: >-
         <button type="button" class="ed-link ed-back" data-back>&larr; Posts</button>
         <span class="ed-status" data-status role="status" aria-live="polite"></span>
         <div class="ed-actions">
+          <button type="button" class="ed-link" data-preview>Preview</button>
           <a class="ed-link" data-live target="_blank" rel="noopener" hidden>View on the site</a>
           <button type="button" class="ed-btn ed-btn--icon" data-settings-toggle aria-controls="ed-settings" aria-expanded="false">
             <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"/><circle cx="10.5" cy="4.5" r="1.5"/><circle cx="5.5" cy="11.5" r="1.5"/></svg>
@@ -120,7 +121,11 @@ summary: >-
             <p class="ed-hint" id="ed-date-hint" data-date-hint>Empty: the day you publish.</p>
           </div>
           <label class="ed-check"><input type="checkbox" data-toc> Contents list at the top</label>
-          <label class="ed-check"><input type="checkbox" data-draft> Private draft: saved to the private repository, never public</label>
+          <fieldset class="ed-vis">
+            <legend class="ed-label">Who can see it</legend>
+            <label class="ed-check"><input type="radio" name="ed-vis" value="private" data-vis> Only me (private repository, never public)</label>
+            <label class="ed-check"><input type="radio" name="ed-vis" value="public" data-vis> Everyone (the public blog)</label>
+          </fieldset>
           <div class="ed-side__end">
             <button type="button" class="ed-link" data-discard hidden>Discard changes</button>
             <button type="button" class="ed-link ed-link--warn" data-delete hidden>Delete post</button>

@@ -366,3 +366,5 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
   .ed-help dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .ed-help dd { margin-bottom: .35rem; }
 }
+.ed-vis { border: 0; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.ed-vis legend { padding: 0; margin-bottom: .45rem; }

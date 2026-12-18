@@ -447,14 +447,19 @@ export function serializeBody(doc, {toc = false, imageSrc = s => s, code = new M
   return parts.join('\n\n').replace(/\{/g, '&#123;');
 }
 
-export async function postFile(meta, doc, imageSrc) {
+// the post's body as the site's HTML, code highlighted
+export async function bodyHTML(meta, doc, imageSrc) {
   const code = new Map();
   const blocks = [];
   doc.descendants(n => {
     if (n.type.name === 'code_block') blocks.push(n);
   });
   await Promise.all(blocks.map(async n => code.set(n, await highlight(clean(n.textContent), n.attrs.language))));
-  return `---\n${frontMatter(meta)}---\n${serializeBody(doc, {toc: meta.toc, imageSrc, code})}\n`;
+  return serializeBody(doc, {toc: meta.toc, imageSrc, code});
+}
+
+export async function postFile(meta, doc, imageSrc) {
+  return `---\n${frontMatter(meta)}---\n${await bodyHTML(meta, doc, imageSrc)}\n`;
 }
 
 // --- body: HTML -> document -----------------------------------------------------
