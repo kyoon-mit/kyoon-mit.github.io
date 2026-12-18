@@ -129,8 +129,11 @@ engineering, programming, machine learning and computer science. Listed at
   GitHub App below; publishing needs the App to have Contents: Read and write
   and be installed on this repository) or with a fine-grained token pasted
   into the page (Contents read and write on this repository only; kept in
-  that browser only). A stored pasted token is used first. "Draft, kept
-  off the site" commits with `published: false`; a changed address renames the
+  that browser only). A stored pasted token is used first. Drafts are never
+  public: "Private draft" saves the post as one JSON file (images embedded) in
+  `kyoon-mit/site-private` under `blog-drafts/`, never in this repository;
+  publishing it for real puts it here and removes that file. A post already on
+  the site cannot become a draft. A changed address renames the
   file and adds the old address to `redirect_from`; publishing with nothing
   changed makes no commit. While a publish or delete runs, the post is locked
   (nothing in it can change, and Back is undone). A post is edited in one tab

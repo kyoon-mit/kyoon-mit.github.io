@@ -20,6 +20,9 @@ const root = document.getElementById('ed');
 const $ = s => root.querySelector(s);
 const $$ = s => [...root.querySelectorAll(s)];
 const REPO = root.dataset.repo, BRANCH = root.dataset.branch, BASE = root.dataset.base.replace(/\/$/, '');
+// Drafts saved to GitHub go to the private repository only, never to the site's public one.
+const PRIV_REPO = 'kyoon-mit/site-private', PRIV_BRANCH = 'main', PRIV_DIR = 'blog-drafts';
+const privGh = () => new GitHub(gh.auth, PRIV_REPO, PRIV_BRANCH, gh.onUnauthorized);
 const BLOG = JSON.parse(document.getElementById('ed-blog-data').textContent);
 const POSTS = 'docs/_posts', IMAGES = 'docs/assets/img/blog';
 const TOKEN = 'blog-editor-token', OWNER = 'blog-editor';
@@ -589,7 +592,7 @@ function changed() {
 
 const record = () => ({
   id: cur.id, path: cur.path, baseSha: cur.baseSha, public: cur.public, meta: cur.meta, slug: cur.slug,
-  slugTouched: cur.slugTouched, doc: view.state.doc.toJSON(), dirty: cur.dirty, updated: Date.now(), tab: TAB,
+  slugTouched: cur.slugTouched, doc: view.state.doc.toJSON(), dirty: cur.dirty, updated: Date.now(), tab: TAB, priv: cur.priv || null,
 });
 
 let saveFailed = false;
@@ -1231,6 +1234,7 @@ function renderHeader() {
   $('[data-slug]').value = cur.slug;
   $('[data-toc]').checked = m.toc;
   $('[data-draft]').checked = m.draft;
+  $('[data-draft]').disabled = !!cur.path;
   $('[data-date]').value = m.date ? m.date.slice(0, 10) : '';
   headDate();
   slugHint();
@@ -1263,7 +1267,7 @@ function dateHint(show) {
 function updateBar() {
   if (!cur) return;
   const pub = $('[data-publish]');
-  pub.textContent = cur.meta.draft ? 'Save draft to GitHub' : cur.path && cur.public ? 'Publish changes' : 'Publish';
+  pub.textContent = cur.meta.draft ? 'Save private draft' : cur.path && cur.public ? 'Publish changes' : 'Publish';
   pub.disabled = !gh || !canEdit();
   pub.title = !gh ? 'Sign in on the Posts page to publish' : readOnly ? 'This post is open in another tab or window' : '';
   $('[data-delete]').hidden = !cur.path;
@@ -1393,6 +1397,7 @@ async function route() {
   try {
     if (q.get('post')) await openPost(q.get('post'), seq);
     else if (q.get('draft')) await openDraft(q.get('draft'), seq);
+    else if (q.get('private')) await openPrivate(q.get('private'), seq);
     else await showList();
   } catch (e) {
     if (seq !== navSeq) return;
@@ -1665,6 +1670,7 @@ async function showList(msg, kind) {
     dl.append(listItem(`${d.path ? 'Changes to a post on the site' : 'New post'} \u00b7 edited ${when(d.updated)}`, t,
       '?' + new URLSearchParams(params), () => go(params), drop));
   }
+  listPrivate(seq);
   const pl = $('[data-post-list]'), ps = $('[data-posts-status]');
   pl.textContent = '';
   if (!gh) {
@@ -1751,7 +1757,7 @@ async function openDraft(id, seq = navSeq, msg) {
     return openPost(rec.path, seq);
   }
   if (mount({id, path: null, baseSha: null, public: false, meta: normMeta(rec.meta), slug: rec.slug || '',
-    slugTouched: !!rec.slugTouched, dirty: !!rec.dirty}, schema.nodeFromJSON(rec.doc), held, seq)) {
+    slugTouched: !!rec.slugTouched, dirty: !!rec.dirty, priv: rec.priv || null}, schema.nodeFromJSON(rec.doc), held, seq)) {
     status(msg || (rec.dirty ? `Saved in this browser at ${when(rec.updated)}; not published yet.` : 'New post.'));
   }
 }
@@ -1829,8 +1835,101 @@ function paperProblem(m) {
   return '';
 }
 
+// Pictures added in this browser go into the private draft file itself.
+async function embedImages(node) {
+  if (node.type === 'figure' && node.attrs && /^local:/.test(node.attrs.src || '')) {
+    const rec = await store.getImage(node.attrs.src.slice(6)).catch(() => null);
+    if (!rec) throw new Error('an image is missing from this browser\'s storage; remove it and add it again');
+    node.attrs.src = await readAs(rec.blob, 'readAsDataURL');
+  }
+  for (const k of node.content || []) await embedImages(k);
+}
+
+// A draft is saved as one file in the private repository, never in the site's.
+async function savePrivate() {
+  const c = cur, m = c.meta;
+  closePopover(true);
+  if (c.path) return status('This post is already on the site, so it cannot become a private draft. Untick Draft to publish your changes.', 'error');
+  busy(true);
+  try {
+    await flush();
+    status(`Saving the private draft to ${PRIV_REPO}…`);
+    const doc = view.state.doc.toJSON();
+    await embedImages(doc);
+    const key = c.priv || `${newSlug(c.slug || m.title) || 'untitled'}-${store.randomId().slice(0, 8)}`;
+    const text = JSON.stringify({version: 1, meta: m, slug: c.slug, slugTouched: c.slugTouched, doc, saved: new Date().toISOString()});
+    await privGh().commit(`Save blog draft "${oneLine(m.title) || 'Untitled'}"`, [{path: `${PRIV_DIR}/${key}.json`, text}]);
+    c.priv = key;
+    if (cur === c) await saveDraft();
+    status(`Private draft saved to ${PRIV_REPO} at ${clock(Date.now())}; it is not on the site and not public.`, 'ok');
+  } catch (e) {
+    const access = e.status === 403 || e.status === 404 ? ` The sign-in needs write access to ${PRIV_REPO}.` : '';
+    status(`Draft not saved: ${explain(e)}.${access}`, 'error');
+  } finally {
+    busy(false);
+  }
+}
+
+// Opens a private draft: this browser's copy when it has one, else the saved file.
+async function openPrivate(key, seq = navSeq) {
+  if (!gh) return fail('Sign in to open a private draft.');
+  const local = (await store.allDrafts().catch(() => [])).find(d => d.priv === key && !d.path);
+  if (seq !== navSeq) return;
+  if (local) {
+    history.replaceState(null, '', '?' + new URLSearchParams({draft: local.id}));
+    return openDraft(local.id, seq);
+  }
+  const g = privGh();
+  const sha = await g.fileSha(`${PRIV_DIR}/${key}.json`);
+  if (seq !== navSeq) return;
+  if (!sha) return fail(`That private draft is no longer in ${PRIV_REPO}.`);
+  const data = JSON.parse(await g.blobText(sha));
+  if (seq !== navSeq) return;
+  const id = 'new-' + store.randomId();
+  await store.putDraft({id, path: null, baseSha: null, public: false, meta: data.meta, slug: data.slug || '',
+    slugTouched: !!data.slugTouched, doc: data.doc, dirty: false, updated: Date.now(), priv: key});
+  history.replaceState(null, '', '?' + new URLSearchParams({draft: id}));
+  return openDraft(id, seq, `Private draft from ${PRIV_REPO}.`);
+}
+
+// The private drafts saved in the private repository, listed on the Posts page.
+async function listPrivate(seq) {
+  const pl = $('[data-private-list]'), ps = $('[data-private-status]');
+  pl.textContent = '';
+  $('[data-private]').hidden = !gh;
+  if (!gh) return;
+  ps.textContent = `Loading the private drafts from ${PRIV_REPO}\u2026`;
+  try {
+    const g = privGh();
+    // a sign-in that cannot see the private repository says so, not "no drafts"
+    try {
+      await g.repoInfo();
+    } catch (e) {
+      if (e.status !== 404 && e.status !== 403) throw e;
+      if (seq === navSeq && !cur) ps.textContent = `This sign-in cannot reach ${PRIV_REPO}, so private drafts cannot be listed or saved. Sign in with GitHub, or use a token with Contents read and write on ${PRIV_REPO} too.`;
+      return;
+    }
+    const files = (await g.dir(PRIV_DIR)).filter(f => f.name.endsWith('.json'));
+    const items = await mapLimit(files, 6, async f => {
+      let d = {};
+      try { d = JSON.parse(await g.blobText(f.sha)); } catch (e) { /* listed by its name */ }
+      return {key: f.name.slice(0, -5), title: oneLine(d.meta && d.meta.title) || 'Untitled', saved: d.saved || ''};
+    });
+    if (seq !== navSeq || cur) return;
+    items.sort((a, b) => (a.saved < b.saved ? 1 : -1));
+    ps.textContent = items.length ? '' : 'No private drafts.';
+    for (const p of items) {
+      pl.append(listItem(`Private draft${p.saved ? ` \u00b7 saved ${dayOf(p.saved)}` : ''}`, p.title,
+        '?' + new URLSearchParams({private: p.key}), () => go({private: p.key})));
+    }
+  } catch (e) {
+    if (seq === navSeq && !cur) ps.textContent = `Could not list the private drafts: ${explain(e)}`;
+  }
+}
+
 async function publish() {
   if (!gh || !canEdit()) return;
+  if (cur.meta.draft) return savePrivate();
   closePopover(true);
   const c = cur, m = c.meta;
   const slug = newSlug(c.slug || m.title);
@@ -1903,14 +2002,24 @@ async function publish() {
         dateHint(false);
         headDate();
       }
+      // a draft never reaches the public repository
+      if (m.draft) throw new Error('a draft is never written to the public repository');
       try {
         // on the head checked above: if the branch moved, GitHub refuses
         const res = await gh.commit(`${verb} "${oneLine(m.title)}"`, [{path, text}, ...files], mine && c.path !== path ? [c.path] : [], {base: head});
         for (const f of files) uploads.set(f.src, {name: f.path.split('/').pop(), sha: f.sha});
-        return await done(c, doc, path, res.shas[path], map, redirects, () => {
-          if (m.draft) status(`Draft saved to GitHub at ${clock(Date.now())}; it is not on the site.`, 'ok');
-          else statusLink(`Published at ${clock(Date.now())}; the site shows it within a minute or two. `, addressFor(slug), 'View the post');
-        });
+        // the private copy of a draft goes once the post is on the site
+        let left = '';
+        if (c.priv) {
+          try {
+            await privGh().commit(`Remove blog draft "${oneLine(m.title)}" (published)`, [], [`${PRIV_DIR}/${c.priv}.json`]);
+            c.priv = null;
+          } catch (e) {
+            left = `The private draft copy in ${PRIV_REPO} could not be removed (${explain(e)}). `;
+          }
+        }
+        return await done(c, doc, path, res.shas[path], map, redirects, () =>
+          statusLink(`Published at ${clock(Date.now())}; the site shows it within a minute or two. ${left}`, addressFor(slug), 'View the post'));
       } catch (e) {
         for (const f of files) if (f.sha) uploads.set(f.src, {name: f.path.split('/').pop(), sha: f.sha});
         if (attempt < 3 && e.status === 422 && /fast.forward/i.test(e.message)) continue;
@@ -2028,6 +2137,7 @@ async function discard() {
   closePopover(false);
   const c = cur, title = oneLine(c.meta.title) || 'Untitled';
   const ask = c.path ? `Discard your unpublished changes to "${title}" and load the version on GitHub?`
+    : c.priv ? `Delete "${title}" from this browser and its private draft copy in ${PRIV_REPO}? It was never published, so it cannot be brought back.`
     : `Delete "${title}" from this browser? It was never published, so it cannot be brought back.`;
   if (!confirm(ask)) return;
   closeDrawer();
@@ -2036,6 +2146,10 @@ async function discard() {
   try {
     await flush();
     if (!c.path) {
+      if (c.priv) {
+        if (!gh) throw new Error(`sign in on the Posts page to delete the private copy in ${PRIV_REPO}`);
+        await privGh().commit(`Delete blog draft "${title}"`, [], [`${PRIV_DIR}/${c.priv}.json`]);
+      }
       await store.deleteDraft(c.id).catch(() => {});
       dropBackup(c.id);
       busyNow = false;

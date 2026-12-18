@@ -46,6 +46,12 @@ summary: >-
       <h2 class="ed-h">Unpublished changes in this browser</h2>
       <ol class="blog-list ed-list" data-draft-list></ol>
     </section>
+    <section data-private hidden>
+      <h2 class="ed-h">Private drafts</h2>
+      <p class="ed-muted">Saved in the private repository; never on the site and never public.</p>
+      <p class="ed-muted" data-private-status></p>
+      <ol class="blog-list ed-list" data-private-list></ol>
+    </section>
     <section>
       <h2 class="ed-h">Posts on the site</h2>
       <p class="ed-muted" data-posts-status></p>
@@ -114,7 +120,7 @@ summary: >-
             <p class="ed-hint" id="ed-date-hint" data-date-hint>Empty: the day you publish.</p>
           </div>
           <label class="ed-check"><input type="checkbox" data-toc> Contents list at the top</label>
-          <label class="ed-check"><input type="checkbox" data-draft> Draft, kept off the site</label>
+          <label class="ed-check"><input type="checkbox" data-draft> Private draft: saved to the private repository, never public</label>
           <div class="ed-side__end">
             <button type="button" class="ed-link" data-discard hidden>Discard changes</button>
             <button type="button" class="ed-link ed-link--warn" data-delete hidden>Delete post</button>
