@@ -1251,3 +1251,7 @@ a.panel:hover { border-color: var(--accent); transform: translateY(-2px); color:
 /* line art is drawn dark on transparent: invert it on dark pages */
 :root[data-theme="dark"] .panel__img img { filter: invert(1) hue-rotate(180deg); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .panel__img img { filter: invert(1) hue-rotate(180deg); } }
+/* photos fill the panel and keep their colours in both themes */
+.panel__img img[src$=".jpg"] { object-fit: cover; padding: 0; }
+:root[data-theme="dark"] .panel__img img[src$=".jpg"] { filter: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .panel__img img[src$=".jpg"] { filter: none; } }

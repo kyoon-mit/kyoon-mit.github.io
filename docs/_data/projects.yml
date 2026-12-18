@@ -16,7 +16,7 @@ current:
       directly from LIGO strain, and the question of whether that can work at
       low signal-to-noise without heterodyning.
     tags: [Deep learning, Gravitational waves, S4D]
-    image: /assets/img/projects/bns.svg
+    image: /assets/img/projects/bns.jpg
     url: /projects/bns/
 
   - title: Agentic LIGO
