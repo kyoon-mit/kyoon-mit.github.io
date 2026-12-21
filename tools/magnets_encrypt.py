@@ -162,7 +162,9 @@ class Builder:
                     fid = self.add_file(x["file"], x.get("download_name"))
                     talk["extra"].append({"id": fid, "label": x.get("label", "Download"), **self.files[fid]})
                 talks.append(talk)
-            meetings.append({"id": f"{m['date']}-{m['series']}", "date": str(m["date"]), "series": m["series"],
+            mid = f"{m['date']}-{m['series']}"
+            n = sum(1 for x in meetings if x["id"] == mid or x["id"].startswith(mid + "-"))
+            meetings.append({"id": mid if not n else f"{mid}-{n + 1}", "date": str(m["date"]), "series": m["series"],
                              "title": m.get("title", ""), "notes": m.get("notes", []), "talks": talks})
         meetings.sort(key=lambda m: m["date"], reverse=True)
 
