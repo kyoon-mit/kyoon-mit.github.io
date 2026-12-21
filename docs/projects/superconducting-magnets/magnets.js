@@ -203,12 +203,9 @@
       const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const evs = byDay[key] || [];
       if (evs.length) {
-        const ser = [...new Set(evs.map(e => e.series))];
-        const slides = evs.some(e => e.talks.length);
-        const title = evs.map(e => (data.series[e.series] || {}).name || e.series).join(', ') + (slides ? ', slides' : ', notes only');
-        const cls = ser.map(x => ' mg-s--' + esc(x)).join('') + (slides ? '' : ' mg-cal__day--notes') + (ser.length > 1 ? ' mg-cal__day--multi' : '');
-        const style = ser.length > 1 ? ` style="--c1: var(--mg-c-${esc(ser[0])}); --c2: var(--mg-c-${esc(ser[1])})"` : '';
-        cells += `<a class="mg-cal__day mg-cal__day--has${cls}"${style} href="#/documentation/slides#ev-${evs[0].id}" title="${esc(title)}, ${fmtShort(key)}">${d}</a>`;
+        const title = evs.map(e => (data.series[e.series] || {}).name || e.series).join(', ');
+        cells += `<a class="mg-cal__day mg-cal__day--has" href="#/documentation/slides#ev-${evs[0].id}" title="${esc(title)}, ${fmtShort(key)}">
+          ${d}<span class="mg-cal__dots">${evs.map(e => `<span class="mg-dot mg-dot--${esc(e.series)}"></span>`).join('')}</span></a>`;
       } else {
         cells += `<span class="mg-cal__day">${d}</span>`;
       }
@@ -222,8 +219,7 @@
     ms.forEach(m => (byDay[m.date] = byDay[m.date] || []).push(m));
     const months = [...new Set(ms.map(m => m.date.slice(0, 7)))].sort().reverse();
     const legend = Object.entries(data.series).map(([k, s]) =>
-      `<span class="mg-legend__item"><span class="mg-dot mg-dot--${esc(k)}"></span>${esc(s.name)} · ${esc(s.when || '')}</span>`).join('') +
-      '<span class="mg-legend__item"><span class="mg-legend__sw"></span>Filled: slides shown</span><span class="mg-legend__item"><span class="mg-legend__sw mg-legend__sw--notes"></span>Outlined: notes only</span>';
+      `<span class="mg-legend__item"><span class="mg-dot mg-dot--${esc(k)}"></span>${esc(s.name)} · ${esc(s.when || '')}</span>`).join('');
     const grids = months.map(ym => { const [y, m] = ym.split('-').map(Number); return monthGrid(y, m - 1, byDay); }).join('');
     const list = months.map(ym => {
       const [y, m] = ym.split('-').map(Number);

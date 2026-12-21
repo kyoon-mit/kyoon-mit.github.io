@@ -81,8 +81,6 @@
 .mg-dot--dt { background: var(--mg-c-dt); }
 .mg-dot--mit { background: var(--mg-c-mit); }
 .mg-dot--call { background: var(--mg-c-call); }
-.mg-legend__sw { display: inline-block; width: .8rem; height: .8rem; background: var(--ink-3); }
-.mg-legend__sw--notes { background: none; box-shadow: inset 0 0 0 2px var(--ink-3); }
 .mg-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; font-size: .8rem; color: var(--ink-2); margin-bottom: 1.25rem; }
 .mg-legend__item { display: inline-flex; gap: .45rem; align-items: center; }
 
@@ -96,14 +94,10 @@
   font-size: .75rem; color: var(--ink-3); background: var(--paper-2);
 }
 .mg-cal__day--pad { background: none; }
-.mg-cal__day--has { --c: var(--accent); background: var(--c); color: var(--on-accent); font-weight: 600; text-decoration: none; }
-.mg-cal__day--has.mg-s--dt { --c: var(--mg-c-dt); }
-.mg-cal__day--has.mg-s--mit { --c: var(--mg-c-mit); }
-.mg-cal__day--has.mg-s--call { --c: var(--mg-c-call); }
-.mg-cal__day--multi { background: linear-gradient(135deg, var(--c1) 50%, var(--c2) 50%); }
-.mg-cal__day--notes { background: var(--paper-2); color: var(--c); box-shadow: inset 0 0 0 2px var(--c); }
-.mg-cal__day--notes.mg-cal__day--multi { background: var(--paper-2); color: var(--ink); box-shadow: inset 2px 2px 0 0 var(--c1), inset -2px -2px 0 0 var(--c2); }
-.mg-cal__day--has:hover, .mg-cal__day--has:focus-visible { filter: brightness(1.15); outline: 2px solid var(--ink); outline-offset: -2px; }
+.mg-cal__day--has { background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
+.mg-cal__day--has:hover, .mg-cal__day--has:focus-visible { background: var(--accent-2); }
+.mg-cal__dots { position: absolute; bottom: 3px; display: flex; gap: 3px; }
+.mg-cal__dots .mg-dot { width: .45rem; height: .45rem; box-shadow: 0 0 0 1.5px var(--on-accent); }
 
 .mg-month { margin-top: 2rem; }
 .mg-month__title { font-size: 1.1rem; padding-bottom: .5rem; border-bottom: 1px solid var(--ink-3); margin: 0; }
