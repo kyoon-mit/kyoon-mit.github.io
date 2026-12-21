@@ -62,7 +62,7 @@
     return `<nav class="subnav" aria-label="Project sections"><p class="subnav__label">Superconducting Magnets</p>
       <ul class="subnav__list">
         <li><a class="subnav__link${path === '' ? ' is-current' : ''}" href="#/">Home</a></li>
-        ${li('documentation', 'Documentation', sub([['documentation/slides', 'Slides'], ['documentation/proposals', 'Proposals'],
+        ${li('documentation', 'Documentation', sub([['documentation/meetings', 'Meeting notes'], ['documentation/slides', 'Slides'], ['documentation/proposals', 'Proposals'],
           ['documentation/papers', 'Papers'], ['documentation/readings', 'Additional readings']]))}
         ${li('updates', 'Updates')}
         ${li('models', 'Models')}
@@ -128,7 +128,7 @@
       ${planHtml(data.plan)}
       <h2 class="mg-plan__h mg-sections__h">Sections</h2>
       <div class="grid mg-grid">
-        ${card('#/documentation', 'documentation', 'Documentation', 'Slides from the Genesis meetings, proposals, papers and additional readings.')}
+        ${card('#/documentation', 'documentation', 'Documentation', 'Meeting notes, slides from the Genesis meetings, proposals, papers and additional readings.')}
         ${card('#/updates', 'updates', 'Updates', 'Dated research log of my own work.')}
         ${card('#/models', 'models', 'Models', 'Simulation and surrogate models. Not set up yet.')}
         ${card('#/data', 'data', 'Data', 'Datasets we generate, with design rationale, location and references. Data received from others.')}
@@ -143,6 +143,7 @@
     const n = data.meetings.reduce((a, m) => a + m.talks.length, 0);
     app.innerHTML = `${pageHead('Documentation')}
       <div class="grid mg-grid">
+        ${card('#/documentation/meetings', 'meetings', 'Meeting notes', `Summaries of every meeting and call, newest first. ${data.meetings.filter(m => (m.notes || []).length).length} with notes.`)}
         ${card('#/documentation/slides', 'slides', 'Slides', `Decks from the Genesis MIT meeting and the Genesis Digital Twin meeting, on a calendar, with notes. ${n} deck${n === 1 ? '' : 's'}.`)}
         ${card('#/documentation/proposals', 'proposals', 'Proposals', 'Nothing here yet.')}
         ${card('#/documentation/papers', 'papers', 'Papers', 'Nothing here yet.')}
@@ -233,7 +234,35 @@
       ${list || '<p>No meetings yet.</p>'}`);
     app.querySelectorAll('button[data-file]').forEach(b => b.addEventListener('click', onFile));
   }
+  function viewMeetings() {
+    setCrumbs([TOP, ['Documentation', '#/documentation'], ['Meeting notes']]);
+    const ms = data.meetings.filter(m => (m.notes || []).length || m.talks.some(t => Array.isArray(t.notes) && t.notes.length));
+    const months = [...new Set(ms.map(m => m.date.slice(0, 7)))].sort().reverse();
+    const list = months.map(ym => {
+      const [y, m] = ym.split('-').map(Number);
+      const evs = ms.filter(e => e.date.startsWith(ym)).slice().reverse();
+      return `<section class="mg-month"><h2 class="mg-month__title">${MONTHS[m - 1]} ${y}</h2><ol class="mg-events">${evs.map(meetingHtml).join('')}</ol></section>`;
+    }).join('');
+    layout('documentation/meetings', `${pageHead('Meeting notes', 'Summaries of the Genesis Digital Twin meeting, the Genesis MIT meeting and calls, newest first. Slides shown at a meeting are on the Slides page.')}
+      ${list || '<p>No meeting notes yet.</p>'}`);
+  }
+  function meetingHtml(e) {
+    const d = ymd(e.date), s = data.series[e.series] || { name: e.series };
+    const talks = e.talks.length ? `<p class="mg-talk__who">Slides: ${e.talks.map(t =>
+      `<a href="#/documentation/slides#ev-${esc(e.id)}">${esc(t.title)}</a>`).join(' · ')}</p>` : '';
+    const talkNotes = e.talks.filter(t => Array.isArray(t.notes) && t.notes.length).map(t => notesHtml(t.notes, 'Notes on ' + t.title)).join('');
+    return `<li class="mg-event" id="mt-${esc(e.id)}">
+      <div class="mg-event__date"><span class="mg-event__day">${d.getUTCDate()}</span><span class="mg-event__wd">${WD[d.getUTCDay()]}</span></div>
+      <div class="mg-event__body">
+        <p class="mg-event__series"><span class="mg-dot mg-dot--${esc(e.series)}"></span>${esc(s.name)}${s.time ? ` <span class="mg-event__time">${esc(s.time)}</span>` : ''}</p>
+        ${e.title ? `<p class="mg-event__title">${esc(e.title)}</p>` : ''}
+        ${talks}
+        ${notesHtml(e.notes, 'Meeting notes')}
+        ${talkNotes}
+      </div></li>`;
+  }
   function notesHtml(notes, label) {
+    if (typeof notes === 'string') notes = [notes];
     if (!notes || !notes.length) return '';
     return `<div class="mg-notes"><p class="mg-notes__label">${label}</p><ul>${notes.map(n =>
       `<li${/:\s*$/.test(n) ? ' class="mg-notes__lead"' : ''}>${esc(n)}</li>`).join('')}</ul></div>`;
@@ -411,6 +440,7 @@
       if (path === '') viewHub();
       else if (path === 'documentation') viewDocs();
       else if (path === 'documentation/slides') viewSlides();
+      else if (path === 'documentation/meetings') viewMeetings();
       else if (path === 'documentation/proposals') viewEmpty(path, [TOP, ['Documentation', '#/documentation'], ['Proposals']], 'Proposals', 'Nothing here yet.');
       else if (path === 'documentation/papers') viewEmpty(path, [TOP, ['Documentation', '#/documentation'], ['Papers']], 'Papers', 'Nothing here yet.');
       else if (path === 'documentation/readings') viewEmpty(path, [TOP, ['Documentation', '#/documentation'], ['Additional readings']], 'Additional readings', 'Nothing here yet.');

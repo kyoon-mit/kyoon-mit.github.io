@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-label="Line plate of a notepad with written lines"><defs><pattern id="h" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="14" stroke="#4a5a70" stroke-width="2.4"/></pattern></defs>
+<rect x="360" y="150" width="480" height="620" fill="#ffffff" stroke="#1b2a41" stroke-width="6"/>
+<rect x="360" y="150" width="480" height="70" fill="url(#h)" stroke="#1b2a41" stroke-width="6"/>
+<g stroke="#1b2a41" stroke-width="6" fill="#ffffff"><circle cx="440" cy="150" r="16"/><circle cx="540" cy="150" r="16"/><circle cx="660" cy="150" r="16"/><circle cx="760" cy="150" r="16"/></g>
+<g stroke="#4a5a70" stroke-width="7" stroke-linecap="round">
+<line x1="420" y1="300" x2="440" y2="300"/><line x1="470" y1="300" x2="780" y2="300"/>
+<line x1="470" y1="350" x2="700" y2="350"/>
+<line x1="420" y1="430" x2="440" y2="430"/><line x1="470" y1="430" x2="760" y2="430"/>
+<line x1="470" y1="480" x2="640" y2="480"/>
+<line x1="420" y1="560" x2="440" y2="560"/><line x1="470" y1="560" x2="780" y2="560"/>
+<line x1="470" y1="610" x2="720" y2="610" stroke-opacity=".5"/>
+<line x1="470" y1="690" x2="600" y2="690" stroke-opacity=".5"/></g>
+<circle cx="430" cy="300" r="9" fill="#1f5aa6"/></svg>
