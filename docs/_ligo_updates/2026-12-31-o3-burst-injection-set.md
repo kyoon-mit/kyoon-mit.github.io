@@ -8,6 +8,9 @@ summary: >-
   started writing it into O3 detector data.
 ---
 
+> **Correction (31 December).** The set described in this post was discarded before any data was kept. Checking the search's own injection code showed that the Gaussian pulses were a factor of the square root of two too wide and that the white-noise bursts were a different waveform from the one the search used. The corrected set, built on the public strain release, is described in [the next post]({{ '/projects/agentic-ligo/updates/2026-12-31-datasets-v1/' | relative_url }}). The waveform figure below shows the discarded version.
+{: .callout}
+
 > **Summary.** The expert reference for bursts is the [O3 all-sky short-burst search](https://arxiv.org/abs/2107.03701). Its sensitivity table lists 15 waveforms. A new injection set uses exactly those waveforms over the same amplitude range, placed into the second half of O3. Writing the data is running now.
 {: .callout}
 
