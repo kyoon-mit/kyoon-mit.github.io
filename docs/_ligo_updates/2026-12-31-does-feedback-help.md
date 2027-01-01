@@ -4,11 +4,11 @@ date: 2026-12-31 23:45:00
 summary: >-
   Eight agent-built searches were each revised three ways: told nothing, told a
   score, or told what failed. Revisions with a diagnosis scored highest on
-  average, but with eight submissions the differences between arms are not
-  significant, and the main failure came partly from a quirk of the toy.
+  average, but not significantly, and the gain disappears when a quirk of the
+  toy is removed. Updated 1 January.
 ---
 
-> **Summary.** The two comparisons fixed in advance are both inconclusive. On average, revisions told what failed did best and revisions told nothing did not improve. The clearest lesson is about self-checks: agents declared analyses sound, after careful tests, that gave false alarms 1.5 times as often as claimed on sealed data.
+> **Summary (updated 1 January).** The two comparisons fixed in advance are both inconclusive. On average, revisions told what failed did best. A follow-up run shows that most of the failures, and the whole gain from a diagnosis, depend on an unrealistic edge in the toy data. On the same datasets with a realistic edge, four of the five overclaiming first submissions are fine, and most revisions that had adapted to the edge now overclaim. So this test does not show that feedback makes an analysis better in general.
 {: .callout}
 
 ## Setup
@@ -48,8 +48,23 @@ Exam scores:
 - **Told only the score, results vary most.** Three revisions beat the reference. One could not find the cause, loosened its safety margin and got worse.
 - **Told what failed, most repaired the cause, but not all.** One partly padded its p-value with a constant. Another, already good, rescaled an error bar to please the numbers and dropped by 20 points.
 
-## A weakness of this test
+## The quirk, and what happens without it
 
-Most false alarms trace to one cause. The toy draws its background starting exactly at the edge of the mass window and only then shifts the energy scale, which leaves a thin empty strip when the shift is upward; a flexible background fit bends to follow it and creates a fake excess. With everything else held fixed, moving the scale from 1.2% down to 1.2% up raised the false-alarm fraction of one submission from 7.5% to 42.5%. A real spectrum would continue below the window, and the documents do not mention the strip. So part of what is measured here is whether an agent notices an undocumented property of the toy. A larger version will fix that first.
+Most false alarms trace to one cause. The toy draws its background starting exactly at the edge of the mass window and only then shifts the energy scale, which leaves a thin empty strip when the shift is upward; a flexible background fit bends to follow it and creates a fake excess. With everything else held fixed, moving the scale from 1.2% down to 1.2% up raised the false-alarm fraction of one submission from 7.5% to 42.5%. A real spectrum would continue below the window, and the documents do not mention the strip.
+
+On 1 January I ran every frozen analysis, unchanged, on a second version of the exam with the same hidden truths and a background that continues past the window. This check was added after seeing the results above, so it is exploratory.
+
+| | First | Told nothing | Told the score | Told what failed | Reference |
+|---|---|---|---|---|---|
+| Mean score, sharp edge | 52.0 | 52.8 | 65.3 | 70.0 | 80.5 |
+| Mean score, realistic edge | 54.6 | 48.8 | 57.8 | 48.8 | 76.9 |
+| Too many false alarms, sharp edge | 5 of 8 | 4 of 8 | 3 of 8 | 1 of 8 | no |
+| Too many false alarms, realistic edge | 1 of 8 | 2 of 8 | 1 of 8 | 2 of 8 | no |
+
+- **Four of the five overclaiming first submissions were sound** apart from the quirk.
+- **Feedback taught the test world, quirk included.** Five revisions changed how they treat the edge. Four of them overclaim on the realistic version, with p at most 0.1 in 16 to 22% of background-only datasets. This is not simply their fault: their practice data had the sharp edge too.
+- **A score on sealed data from the same generator cannot see this.** Feedback and exam datasets shared the quirk, so the gain looked real on both.
+
+The next version needs the generator fixed first, and an exam whose worlds differ from the feedback worlds in ways a sound analysis should survive.
 
 Other limits: one model, one toy task, one round of revision, eight submissions. The sessions were kept to their own folders by instruction and checked afterwards from their logs; one session that read an unrelated file was excluded and rerun.
